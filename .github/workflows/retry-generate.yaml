@@ -1,0 +1,38 @@
+name: Retry Generate
+
+# Generate runs after every spec merge (dispatched by the spec repository) and
+# nightly. When it fails on a transient error, such as a timeout downloading the
+# Speakeasy CLI, rerun it so the regeneration PR still opens without anyone
+# starting it by hand. Real failures (merge conflicts, external commits on the
+# regen branch, failing generation) are left alone. At most two retries.
+
+on:
+  workflow_run:
+    workflows:
+      - Generate
+    types:
+      - completed
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3 }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rerun on a transient failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          log="$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --log-failed || true)"
+          if grep -qiE "failed to download speakeasy cli|gateway timeout|bad gateway|service unavailable|ECONNRESET|ETIMEDOUT|rate limit exceeded" <<< "$log"; then
+            echo "Generate run $RUN_ID (attempt $ATTEMPT) failed on a transient error; rerunning in 2 minutes."
+            sleep 120
+            gh run rerun "$RUN_ID" --failed --repo "$GITHUB_REPOSITORY"
+          else
+            echo "Generate run $RUN_ID failed for a reason a rerun will not fix; leaving it."
+          fi

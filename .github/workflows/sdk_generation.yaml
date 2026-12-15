@@ -1,0 +1,112 @@
+name: Generate
+
+# Regenerates the CLI from the public OpenAPI spec and opens (or
+# updates) the "chore: 🐝 Update SDK" PR. The spec repository sends a
+# spec-published repository_dispatch after every spec merge; it also runs
+# nightly and by hand.
+#
+# This runs Speakeasy's generation action directly rather than through its
+# shared workflow-executor, so the regeneration PR is opened and pushed as
+# the GitHub App bot (INTERNAL_BOT_APP_ID and INTERNAL_BOT_PRIVATE_KEY)
+# instead of a person's token. A token made during the run cannot be handed
+# to a shared workflow as a secret. The steps match workflow-executor.yaml at
+# v15 for mode: pr; keep the pinned action commit in step with it.
+
+permissions:
+  checks: write
+  contents: write
+  pull-requests: write
+  statuses: write
+  id-token: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Force generation of SDKs
+        type: boolean
+        default: false
+      set_version:
+        description: Optionally set a specific CLI version
+        type: string
+      skip_versioning:
+        description: Run Speakeasy without applying automatic version changes
+        type: boolean
+        default: false
+  repository_dispatch:
+    types:
+      - spec-published
+  schedule:
+    - cron: 0 0 * * *
+  pull_request:
+    types:
+      - labeled
+      - unlabeled
+
+jobs:
+  generate:
+    name: Generate Target
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check Pull Request Label
+        if: ${{ github.event_name == 'pull_request' }}
+        id: check-label
+        continue-on-error: true
+        env:
+          LABEL: ${{ github.event.label.name }}
+          ACTION: ${{ github.event.action }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [[ "$LABEL" != "patch" && "$LABEL" != "minor" && "$LABEL" != "major" && "$LABEL" != "graduate" ]] \
+            || { [[ "$ACTION" == "labeled" ]] && grep -Fq "Version Bump Type: [$LABEL]" <<< "$PR_BODY"; }; then
+            echo "No version bump label change. Short-circuiting."
+            echo "short_circuit_label_trigger=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "short_circuit_label_trigger=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Get the bot's token
+        if: ${{ steps.check-label.outputs.short_circuit_label_trigger != 'true' }}
+        id: bot
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.INTERNAL_BOT_APP_ID }}
+          private-key: ${{ secrets.INTERNAL_BOT_PRIVATE_KEY }}
+
+      - name: Checkout repository
+        if: ${{ steps.check-label.outputs.short_circuit_label_trigger != 'true' }}
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 0
+          token: ${{ steps.bot.outputs.token }}
+
+      - name: Run Generation Workflow
+        if: ${{ steps.check-label.outputs.short_circuit_label_trigger != 'true' }}
+        id: run-workflow
+        uses: speakeasy-api/sdk-generation-action@dc3edb30f73aace3b7ad2849d5a5a7d4db46448d
+        with:
+          github_access_token: ${{ steps.bot.outputs.token }}
+          mode: pr
+          force: ${{ (github.event_name == 'repository_dispatch' || inputs.force) && 'true' || 'false' }}
+          speakeasy_api_key: ${{ secrets.SPEAKEASY_API_KEY }}
+          openapi_doc_auth_token: ${{ secrets.OPENAPI_DOC_AUTH_TOKEN }}
+          set_version: ${{ inputs.set_version }}
+          skip_versioning: ${{ inputs.skip_versioning && 'true' || 'false' }}
+          skip_compile: true
+          # Keep generated releases on incremental patch versions.
+          cli_environment_variables: |
+            SPEAKEASY_BUMP_OVERRIDE=patch
+          enable_sdk_changelog: true
+
+      - name: Log Generation Output
+        if: ${{ always() && steps.check-label.outputs.short_circuit_label_trigger != 'true' && steps.bot.outputs.token != '' }}
+        uses: speakeasy-api/sdk-generation-action@dc3edb30f73aace3b7ad2849d5a5a7d4db46448d
+        with:
+          github_access_token: ${{ steps.bot.outputs.token }}
+          action: log-result
+          speakeasy_api_key: ${{ secrets.SPEAKEASY_API_KEY }}
+        env:
+          GH_ACTION_RESULT: ${{ job.status }}
+          RESOLVED_SPEAKEASY_VERSION: ${{ steps.run-workflow.outputs.resolved_speakeasy_version }}
+          GH_ACTION_VERSION: dc3edb30f73aace3b7ad2849d5a5a7d4db46448d
+          GH_ACTION_STEP: ${{ github.job }}

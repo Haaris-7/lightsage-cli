@@ -1,0 +1,2 @@
+#!/bin/sh
+echo "stripe 1.0.0"

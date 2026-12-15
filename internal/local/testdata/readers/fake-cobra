@@ -1,0 +1,110 @@
+#!/bin/sh
+asked=no
+words=""
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h) asked=yes ;;
+    *) words="${words:+$words }$arg" ;;
+  esac
+done
+case "$words" in
+  update*) echo "update must never run during a crawl" >&2; exit 3 ;;
+esac
+if [ "$asked" != yes ]; then
+  echo "Error: unknown command \"$words\" for \"paylane\"" >&2
+  exit 1
+fi
+case "$words" in
+"") cat <<'PAGE'
+The official command-line tool to interact with Paylane.
+
+Usage:
+  paylane [command]
+
+Available Commands:
+  completion  Generate the autocompletion script for the specified shell
+  customers   Customer operations
+  help        Help about any command
+  listen      Listen for webhook events
+  login       Log in to your Paylane account
+  update      Update the Paylane CLI
+
+Flags:
+      --api-key string   Your API key to use for the command
+  -h, --help             help for paylane
+  -v, --version          version for paylane
+
+Use "paylane [command] --help" for more information about a command.
+PAGE
+;;
+customers) cat <<'PAGE'
+Customer operations
+
+Usage:
+  paylane customers <operation> [parameters...]
+
+Available Operations:
+  create
+  list
+  retrieve
+
+Global Flags:
+      --api-key string   Your API key to use for the command
+  -h, --help             help for paylane
+PAGE
+;;
+"customers create") cat <<'PAGE'
+Create a customer
+
+Usage:
+  paylane customers create [flags]
+
+Flags:
+  -d, --data stringArray   Data for the API request
+      --email string       The customer's email address,
+                           used for receipts
+      --name string        The customer's full name
+
+Global Flags:
+      --api-key string   Your API key to use for the command
+PAGE
+;;
+"customers list") cat <<'PAGE'
+List customers
+
+Usage:
+  paylane customers list [flags]
+
+Flags:
+      --limit int   How many customers to return (default 10)
+PAGE
+;;
+"customers retrieve") cat <<'PAGE'
+Retrieve a customer
+
+Usage:
+  paylane customers retrieve <id>
+PAGE
+;;
+listen) cat <<'PAGE'
+Listen for webhook events
+
+Usage:
+  paylane listen [flags]
+
+Flags:
+  -f, --forward-to string   The URL to forward webhook events to
+PAGE
+;;
+login) cat <<'PAGE'
+Log in to your Paylane account
+
+Usage:
+  paylane login [flags]
+
+Flags:
+  -i, --interactive   Run interactive configuration mode
+PAGE
+;;
+*) echo "Error: unknown command \"$words\" for \"paylane\"" >&2; exit 1 ;;
+esac

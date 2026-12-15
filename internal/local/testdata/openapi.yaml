@@ -1,0 +1,50 @@
+openapi: 3.0.0
+info:
+  title: Stripe test
+  version: "1"
+servers:
+  - url: https://api.stripe.com
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+    bearerAuth:
+      type: http
+      scheme: bearer
+security:
+  - basicAuth: []
+  - bearerAuth: []
+paths:
+  /v1/charges:
+    get:
+      operationId: GetCharges
+      summary: List all charges
+      tags: [Charges]
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer }
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: PostCharges
+      description: |
+        Create a charge.
+
+        Prefer PaymentIntents for new integrations.
+      deprecated: true
+      responses:
+        "200": { description: OK }
+  /v1/payment_intents:
+    post:
+      operationId: PostPaymentIntents
+      summary: Create a PaymentIntent
+      responses:
+        "200": { description: OK }
+  /v1/status:
+    get:
+      summary: API status
+      security: []
+      responses:
+        "200": { description: OK }

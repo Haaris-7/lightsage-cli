@@ -1,0 +1,9 @@
+# Module files are maintained with `go mod tidy`, not by Speakeasy.
+# Regenerating them conflicts with the tidied versions on every run.
+go.mod
+go.sum
+
+# The release config is maintained by hand (shaped binary, Homebrew tap, its
+# own description). Speakeasy copies the spec's description into it, which
+# conflicts on every run.
+.goreleaser.yaml

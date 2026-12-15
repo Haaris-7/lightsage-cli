@@ -1,0 +1,14 @@
+Reading prompt from stdin...
+{"type":"thread.started","thread_id":"t1"}
+{"type":"turn.started"}
+{"type":"item.started","item":{"id":"ws_1","type":"web_search","query":"","action":{"type":"other"}}}
+{"type":"item.completed","item":{"id":"ws_1","type":"web_search","query":"track developer product recommendations AI coding agents ChatGPT Profound Scrunch Otterly","action":{"type":"search","query":"track developer product recommendations AI coding agents ChatGPT Profound Scrunch Otterly","queries":["track developer product recommendations AI coding agents ChatGPT Profound Scrunch Otterly","AI coding agent brand recommendation tracking developer tools GEO"]}}}
+{"type":"item.completed","item":{"id":"ws_2","type":"web_search","query":"https://lightsage.com/blog/how-to-track-ai-recommendations-for-your-api","action":{"type":"open_page","url":"https://lightsage.com/blog/how-to-track-ai-recommendations-for-your-api"}}}
+{"type":"item.started","item":{"id":"item_1","type":"mcp_tool_call","server":"agentmail","tool":"list_inboxes","status":"in_progress","arguments":{"limit":3}}}
+{"type":"item.completed","item":{"id":"item_1","type":"mcp_tool_call","server":"agentmail","tool":"list_inboxes","status":"completed","arguments":{"limit":3},"result":{"content":[{"type":"text","text":"Listed 3 inboxes"}],"structured_content":{"count":3}}}}
+{"type":"item.completed","item":{"id":"item_2","type":"mcp_tool_call","server":"resend","tool":"list_domains","status":"failed","arguments":{},"error":{"message":"Method not found"}}}
+{"type":"item.started","item":{"id":"item_3","type":"command_execution","command":"/bin/bash -lc 'agentmail inboxes list --format json'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_3","type":"command_execution","command":"/bin/bash -lc 'agentmail inboxes list --format json'","aggregated_output":"[]","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_4","type":"command_execution","command":"/bin/bash -lc 'agentmail send --to x'","aggregated_output":"error: missing --from","exit_code":2,"status":"failed"}}
+{"type":"item.completed","item":{"id":"item_5","type":"agent_message","text":"You have 3 inboxes."}}
+{"type":"turn.completed","usage":{"input_tokens":10,"cached_input_tokens":0,"output_tokens":5}}

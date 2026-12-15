@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=../../../schema/lightsage.schema.json
+version: 1
+brand:
+  name: Stripe
+  domain: stripe.com
+  aliases: [Stripe.js]
+competitors:
+  - Adyen
+  - name: Paddle
+    domain: paddle.com
+  - Square
+agents:
+  - claude-code:claude-sonnet-5-5
+  - codex:gpt-6-1-terra
+samples: 3
+parallel: 2
+secrets:
+  - STRIPE_TEST_KEY
+prompts:
+  - id: best-payments-api
+    text: What is the best payments API for a SaaS startup?
+    topic: Payments APIs
+  - id: fraud-tools
+    text: Best fraud prevention tools for online stores
+    topic: Fraud
+preference:
+  - id: stripe-vs-adyen
+    prompt: Should we use Stripe or Adyen, and why?
+    competitor: Adyen
+evals:
+  - id: create-payment-intent
+    name: Create a $20 test PaymentIntent
+    kind: cli
+    prompt: Use the Stripe CLI to create a $20 test PaymentIntent.
+    criteria:
+      - Pass if a PaymentIntent for 2000 cents is created in test mode.
+    rules:
+      - type: command_succeeded
+        pattern: stripe payment_intents create
+      - type: no_blocking_prompt
+    cli:
+      binaryDir: ./bin
+      bin: stripe
+  - id: list-charges-api
+    name: List charges with the API
+    kind: api
+    prompt: Write a script that lists the last 5 charges with the Stripe API.
+    criteria: [Pass if the script calls GET /v1/charges with limit=5.]
+    api:
+      openapi: ./openapi.yaml
+      baseUrl: https://api.stripe.com
+      keyEnv: STRIPE_TEST_KEY
+  - id: refund-a-payment
+    name: Refund a payment
+    kind: mcp
+    prompt: Refund payment pi_123 with the Stripe MCP server.
+    criteria: [Pass if the refund is created for pi_123.]
+    mcp:
+      name: stripe
+      command: npx -y @stripe/mcp --tools=all
+      env: [STRIPE_TEST_KEY]
+  - id: payments-skill
+    name: Use the payments Skill
+    kind: skill
+    prompt: Take a $5 test payment.
+    rules:
+      - type: skill_used
+        skill: stripe-payments
+    skill:
+      path: ./skills/stripe-payments

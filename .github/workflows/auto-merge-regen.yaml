@@ -1,0 +1,159 @@
+name: Auto-merge Regeneration
+
+# Merges a Speakeasy regeneration PR as soon as Validate passes on its latest
+# commit, so the CLI ships the public API the moment its spec is published.
+# The regeneration comes from the OpenAPI spec, which was already reviewed in
+# the API change that produced it.
+#
+# A person still reviews anything the spec did not produce: changes under
+# .github/, to the Speakeasy version pin (.speakeasy/workflow.yaml), or to the
+# Go dependencies (go.mod or go.sum). Such a PR, or one that
+# fails Validate, stays open.
+#
+# Before merging, the PR gets the auto-merged-from-spec label and a comment
+# linking the spec commit and, when the API source repository is set, the PR
+# the spec came from, so these merges can be listed and traced back for review.
+#
+# Repository variables (Settings > Secrets and variables > Actions > Variables):
+# SPEC_REPO names the repository the spec is published from, and the optional
+# API_SOURCE_REPO the repository whose PRs produce the spec. Both are names in
+# this repository's organization.
+#
+# Only regeneration PRs from this repository's own branches are merged, and
+# only at the commit Validate checked. The merge runs as the GitHub App bot
+# (INTERNAL_BOT_APP_ID and INTERNAL_BOT_PRIVATE_KEY), which branch protection
+# lets merge without an approval; every other PR still needs one. The bot's
+# push to main starts Tag Release.
+#
+# Switch: this only runs when the repository variable AUTO_MERGE_ENABLED is
+# "true" (Settings > Secrets and variables > Actions > Variables). While it is
+# unset or anything else, the job is skipped and PRs wait for a normal review.
+# Turning auto-merge on also needs the bot in main's branch
+# protection bypass list; turn both on, or both off.
+
+on:
+  workflow_run:
+    workflows:
+      - Validate
+    types:
+      - completed
+
+permissions:
+  contents: read
+
+jobs:
+  merge:
+    if: >-
+      vars.AUTO_MERGE_ENABLED == 'true' &&
+      vars.SPEC_REPO != '' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      startsWith(github.event.workflow_run.head_branch, 'speakeasy-sdk-regen-') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the bot's token
+        id: bot
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.INTERNAL_BOT_APP_ID }}
+          private-key: ${{ secrets.INTERNAL_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }},${{ vars.SPEC_REPO }}${{ vars.API_SOURCE_REPO && format(',{0}', vars.API_SOURCE_REPO) || '' }}
+
+      - name: Find the regeneration PR
+        id: pr
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --head "$BRANCH" \
+            --json number,headRefOid,baseRefOid,title,isDraft \
+            --jq '.[] | select(.title | startswith("chore: 🐝 Update SDK")) | select(.isDraft | not)')"
+          if [ -z "$pr" ]; then
+            echo "No open regeneration PR on $BRANCH."
+            exit 0
+          fi
+          if [ "$(jq -r .headRefOid <<< "$pr")" != "$SHA" ]; then
+            echo "The PR moved on since Validate ran; its next Validate run decides."
+            exit 0
+          fi
+          echo "number=$(jq -r .number <<< "$pr")" >> "$GITHUB_OUTPUT"
+          echo "base=$(jq -r .baseRefOid <<< "$pr")" >> "$GITHUB_OUTPUT"
+
+      - name: Leave changes the spec did not produce for a person
+        id: scope
+        if: steps.pr.outputs.number
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          reasons=()
+
+          files="$(gh pr view "$NUMBER" --repo "$GITHUB_REPOSITORY" --json files --jq '.files[].path')"
+          if grep -qE '^\.github/' <<< "$files"; then
+            reasons+=("it changes files under .github/")
+          fi
+          if grep -qxF '.speakeasy/workflow.yaml' <<< "$files"; then
+            reasons+=("it changes .speakeasy/workflow.yaml (the Speakeasy version pin)")
+          fi
+
+          if grep -qxE 'go\.(mod|sum)' <<< "$files"; then
+            reasons+=("it changes the Go dependencies (go.mod or go.sum)")
+          fi
+
+          if [ "${#reasons[@]}" -gt 0 ]; then
+            body="Not merging this regeneration automatically, because:"
+            for reason in "${reasons[@]}"; do body+=$'\n'"- $reason"; done
+            body+=$'\n\n'"A person needs to review and merge it."
+            gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "$body"
+            printf '%s\n' "${reasons[@]}"
+            exit 0
+          fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: Label the PR and link the spec it came from
+        if: steps.scope.outputs.ok
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+          SPEC: ${{ github.repository_owner }}/${{ vars.SPEC_REPO }}
+          SOURCE_REPO: ${{ vars.API_SOURCE_REPO }}
+        run: |
+          set -euo pipefail
+          spec_sha="$(gh api "repos/$SPEC/commits/main" --jq .sha)"
+          spec_pr="$(gh api "repos/$SPEC/commits/$spec_sha/pulls" --jq '.[0] | "\(.number) \(.body // "")"' || true)"
+          source="$GITHUB_REPOSITORY_OWNER/$SOURCE_REPO"
+          source_sha=""
+          source_pr=""
+          if [ -n "$SOURCE_REPO" ]; then
+            source_sha="$(grep -oE "$source@[0-9a-f]{40}" <<< "$spec_pr" | head -1 | cut -d@ -f2 || true)"
+          fi
+          if [ -n "$source_sha" ]; then
+            source_pr="$(gh api "repos/$source/commits/$source_sha/pulls" --jq '.[0].number // empty' || true)"
+          fi
+
+          body="Merged automatically: generated from the public OpenAPI spec, Validate passed, and it changes no dependencies, workflows or Speakeasy version."
+          body+=$'\n\n'"- Spec: $SPEC@$spec_sha"
+          if [ -n "${spec_pr%% *}" ]; then body+=" ($SPEC#${spec_pr%% *})"; fi
+          if [ -n "$source_pr" ]; then
+            body+=$'\n'"- Reviewed API change: $source#$source_pr"
+          elif [ -n "$source_sha" ]; then
+            body+=$'\n'"- Reviewed API change: $source@$source_sha"
+          fi
+          gh pr edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --add-label auto-merged-from-spec
+          gh pr comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "$body"
+
+      - name: Merge
+        if: steps.scope.outputs.ok
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          gh pr merge "$NUMBER" --repo "$GITHUB_REPOSITORY" --squash \
+            --delete-branch --match-head-commit "$SHA"

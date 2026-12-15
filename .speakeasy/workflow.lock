@@ -1,0 +1,38 @@
+speakeasyVersion: 1.800.1
+sources:
+    Lightsage Public API:
+        sourceNamespace: sapient-public-api
+        sourceRevisionDigest: sha256:da2ffcc52574fd5fe96c761b0ea5216919d0d1841c1daee7bacad1f3c4a7a539
+        sourceBlobDigest: sha256:89ff530ed1be14fe31c12af671ce9c8539927156d43057e0d5e146bf54fa63bb
+        tags:
+            - latest
+            - 1.0.0
+    sapient-public-api:
+        sourceNamespace: sapient-public-api
+        sourceRevisionDigest: sha256:1c377ea2aa5ccc406da6125334eb4f19dc0f6e295b05d5a3a75d24b4495658bd
+        sourceBlobDigest: sha256:3f2c5165b899c75d81c783a5e4f56ed7251c98efacac73a1315f78676cd94096
+        tags:
+            - latest
+            - 1.0.0
+targets:
+    lightsage:
+        source: sapient-public-api
+        sourceNamespace: sapient-public-api
+        sourceRevisionDigest: sha256:1c377ea2aa5ccc406da6125334eb4f19dc0f6e295b05d5a3a75d24b4495658bd
+        sourceBlobDigest: sha256:3f2c5165b899c75d81c783a5e4f56ed7251c98efacac73a1315f78676cd94096
+workflow:
+    workflowVersion: 1.0.0
+    speakeasyVersion: 1.800.1
+    sources:
+        sapient-public-api:
+            inputs:
+                - location: https://raw.githubusercontent.com/lightsagehq/openapi/main/openapi.json
+                  authHeader: Authorization
+                  authSecret: $openapi_doc_auth_token
+            output: .speakeasy/out.openapi.yaml
+            registry:
+                location: registry.speakeasyapi.dev/sapient/sapient/sapient-public-api
+    targets:
+        lightsage:
+            target: cli
+            source: sapient-public-api

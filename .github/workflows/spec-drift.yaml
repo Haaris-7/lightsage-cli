@@ -1,0 +1,79 @@
+name: Spec Drift
+
+# Fails, and opens an issue, when this client has been more than a day
+# behind the public API spec it is generated from. Regeneration runs when the
+# spec changes and its PR merges itself when Validate passes, so a day behind
+# means something is stuck: a failing check, an unclassified write tool, or a
+# Generate run that did not start.
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  drift:
+    if: vars.SPEC_REPO != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compare with the published spec
+        id: compare
+        env:
+          SPEC_FILE: openapi.json
+          TARGET: cli
+          OPENAPI_DOC_AUTH_TOKEN: ${{ secrets.OPENAPI_DOC_AUTH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          OPENAPI_REPO: ${{ github.repository_owner }}/${{ vars.SPEC_REPO }}
+          # Mentioned when the drift issue opens.
+          NOTIFY: ${{ vars.SPEC_DRIFT_NOTIFY }}
+        run: |
+          python -m pip install --quiet pyyaml
+          python .github/scripts/spec_drift.py
+
+      # The script reports drift itself. Any other failure (a bad secret, the
+      # spec moving, a crash) means the check is broken, which would otherwise
+      # only show as a red run.
+      - name: Report that the check is broken
+        if: failure() && steps.compare.outputs.drift_reported != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTIFY: ${{ vars.SPEC_DRIFT_NOTIFY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          label=spec-drift-broken
+          gh label create "$label" --color B60205 --force \
+            --description "The Spec Drift check itself is failing" >/dev/null
+          issue="$(gh issue list --state open --label "$label" --json number --jq '.[0].number // empty')"
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "Still failing: $RUN_URL"
+          else
+            gh issue create --label "$label" --title "The Spec Drift check is failing" --body \
+              "$NOTIFY: Spec Drift could not check the CLI against the public API spec, so drift would go unnoticed. See the run's log: $RUN_URL"
+          fi
+
+      - name: Close the broken-check issue
+        if: success() || steps.compare.outputs.drift_reported == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          issue="$(gh issue list --state open --label spec-drift-broken --json number --jq '.[0].number // empty')"
+          if [ -n "$issue" ]; then
+            gh issue close "$issue" --comment "Spec Drift runs again: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi
