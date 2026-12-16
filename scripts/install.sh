@@ -5,7 +5,9 @@
 # for Linux and macOS systems.
 #
 # Usage:
-#   bash scripts/install.sh
+#   curl -fsSL https://raw.githubusercontent.com/lightsagehq/lightsage-cli/main/scripts/install.sh | bash
+#   or
+#   wget -qO- https://raw.githubusercontent.com/lightsagehq/lightsage-cli/main/scripts/install.sh | bash
 #
 # Options:
 #   CLI_INSTALL_DIR - Installation directory (default: /usr/local/bin)
