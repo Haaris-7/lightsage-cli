@@ -188,7 +188,7 @@ func TestAgentsSaysOnceWhyAClaudeSubscriptionCantRun(t *testing.T) {
 		return []agents.Detected{{Harness: types.ClaudeCode, Driver: agents.Drivers[types.ClaudeCode], Credentials: sub}}
 	}
 	r := h.run("agents")
-	if !strings.Contains(r.out, "Claude Code (claude-code): found a login it can't use") || strings.Count(r.out, "Anthropic doesn't allow other tools") != 1 {
+	if !strings.Contains(r.out, "Claude Code (claude-code): found a login it can't use") || strings.Count(r.out, "Anthropic doesn't let other tools") != 1 {
 		t.Errorf("%s", r.out)
 	}
 }

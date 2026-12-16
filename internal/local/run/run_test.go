@@ -648,7 +648,7 @@ func TestAClaudeSubscriptionNeverRuns(t *testing.T) {
 	if err != nil || len(both.Agents) != 1 || both.Agents[0].Driver.Harness != types.Codex || len(both.Skipped) != 1 || !strings.Contains(both.Skipped[0].Reason, "ANTHROPIC_API_KEY") {
 		t.Errorf("default selection = %+v, %v", both, err)
 	}
-	if _, err := SelectAgents(nil, nil, []agents.Detected{claude}); err == nil || !strings.Contains(err.Error(), "Claude subscription") {
+	if _, err := SelectAgents(nil, nil, []agents.Detected{claude}); err == nil || !strings.Contains(err.Error(), "Claude login") {
 		t.Errorf("subscription only: %v", err)
 	}
 	if _, err := SelectAgents([]string{"claude-code"}, nil, []agents.Detected{claude}); err == nil || !strings.Contains(err.Error(), "ANTHROPIC_API_KEY") {

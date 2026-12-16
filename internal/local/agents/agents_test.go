@@ -530,7 +530,7 @@ func TestClaudeCodeRunsOnlyOnAnAPIKey(t *testing.T) {
 			t.Fatalf("%s: subscription login not found: %+v", name, creds)
 		}
 		err := noKeychain.Supports("claude-sonnet-5-5", creds)
-		if err == nil || !strings.Contains(err.Error(), "ANTHROPIC_API_KEY") || !strings.Contains(err.Error(), "subscription") {
+		if err == nil || !strings.Contains(err.Error(), "ANTHROPIC_API_KEY") || !strings.Contains(err.Error(), "Claude login") {
 			t.Errorf("%s: err = %v", name, err)
 		}
 	}

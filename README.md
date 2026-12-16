@@ -115,12 +115,12 @@ A bare harness name, such as `--agents codex`, runs that agent's default model (
 
 | Agent | Subscription login | Or an API key |
 | --- | --- | --- |
-| Claude Code | Not allowed (see below) | `ANTHROPIC_API_KEY` |
+| Claude Code | Not used (see below) | `ANTHROPIC_API_KEY` |
 | Codex | ChatGPT (`codex login`) | `OPENAI_API_KEY` |
 | OpenCode | ChatGPT (`opencode auth login`, or your `codex login`) | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY` and others |
 | Pi | ChatGPT (`/login` in `pi`, or your `codex login`) | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` |
 
-Anthropic doesn't allow other tools to run Claude Code on a Claude subscription
+Anthropic doesn't let other tools use your Claude login
 ([Claude Code legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)), so
 Lightsage runs Claude Code only on `ANTHROPIC_API_KEY`: create one at
 https://platform.claude.com/settings/keys. If it finds only your Claude login, it skips Claude Code
