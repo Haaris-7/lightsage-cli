@@ -7,3 +7,9 @@ go.sum
 # own description). Speakeasy copies the spec's description into it, which
 # conflicts on every run.
 .goreleaser.yaml
+
+# The install scripts download releases from the Homebrew tap's repository,
+# where every release is published. Speakeasy points them at this repository,
+# which conflicts on every run.
+scripts/install.sh
+scripts/install.ps1
