@@ -115,13 +115,16 @@ A bare harness name, such as `--agents codex`, runs that agent's default model (
 
 | Agent | Subscription login | Or an API key |
 | --- | --- | --- |
-| Claude Code | Claude (your `claude` login, or `claude setup-token`) | `ANTHROPIC_API_KEY` |
+| Claude Code | Not allowed (see below) | `ANTHROPIC_API_KEY` |
 | Codex | ChatGPT (`codex login`) | `OPENAI_API_KEY` |
 | OpenCode | ChatGPT (`opencode auth login`, or your `codex login`) | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY` and others |
 | Pi | ChatGPT (`/login` in `pi`, or your `codex login`) | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` |
 
-A Claude subscription works only with Claude Code; for Claude models in OpenCode or Pi, set
-`ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY`. Without their own OpenAI login or `OPENAI_API_KEY`,
+Anthropic doesn't allow other tools to run Claude Code on a Claude subscription
+([Claude Code legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)), so
+Lightsage runs Claude Code only on `ANTHROPIC_API_KEY`: create one at
+https://platform.claude.com/settings/keys. If it finds only your Claude login, it skips Claude Code
+and says why. For Claude models in OpenCode or Pi, set `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY`. Without their own OpenAI login or `OPENAI_API_KEY`,
 OpenCode and Pi run OpenAI models on your Codex ChatGPT login, and save refreshed tokens back to it so
 Codex stays signed in. Most subscriptions rate-limit above about 4 parallel runs, so Lightsage warns
 when `--parallel` is higher. Runs use your own plan or API credits, so we never see or pay for them. Your credentials only go into the container
@@ -129,8 +132,7 @@ for the run; they're never printed, logged or sent to Lightsage.
 
 What goes into the container:
 
-- Claude Code gets only your login's access token (or `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`),
-  never the refresh token.
+- Claude Code gets only `ANTHROPIC_API_KEY`.
 - Codex gets a copy of your `~/.codex/auth.json`, refresh token included, because Codex can't run on a
   ChatGPT access token alone. OpenCode and Pi likewise get their `auth.json` logins (or your Codex
   ChatGPT login), refresh tokens included. A login the agent refreshes during the run is saved back to

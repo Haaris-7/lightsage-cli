@@ -71,7 +71,17 @@ func SelectAgents(requested []string, configured []types.AgentID, detected []age
 		out := AgentSelection{Skipped: []Skipped{}}
 		for _, d := range detected {
 			model := d.Driver.DefaultFor(d.Credentials)
-			out.Agents = append(out.Agents, SelectedAgent{ID: agents.ID(d.Harness, model), Model: model, Driver: d.Driver, Credentials: types.CredentialsFor(d.Credentials, model)})
+			id := agents.ID(d.Harness, model)
+			if d.Driver.Supports != nil {
+				if err := d.Driver.Supports(model, d.Credentials); err != nil {
+					out.Skipped = append(out.Skipped, Skipped{ID: string(id), Reason: err.Error()})
+					continue
+				}
+			}
+			out.Agents = append(out.Agents, SelectedAgent{ID: id, Model: model, Driver: d.Driver, Credentials: types.CredentialsFor(d.Credentials, model)})
+		}
+		if len(out.Agents) == 0 {
+			return AgentSelection{}, noneCanRun(out.Skipped)
 		}
 		return out, nil
 	}
@@ -116,13 +126,17 @@ func SelectAgents(requested []string, configured []types.AgentID, detected []age
 		out.Agents = append(out.Agents, SelectedAgent{ID: ref.ID, Model: ref.Model, Driver: found.Driver, Credentials: types.CredentialsFor(found.Credentials, ref.Model)})
 	}
 	if len(out.Agents) == 0 {
-		lines := []string{"None of the selected agents can run on this machine:"}
-		for _, s := range out.Skipped {
-			lines = append(lines, fmt.Sprintf("  %s: %s", s.ID, s.Reason))
-		}
-		return AgentSelection{}, &AgentSelectionError{msg: strings.Join(lines, "\n")}
+		return AgentSelection{}, noneCanRun(out.Skipped)
 	}
 	return out, nil
+}
+
+func noneCanRun(skipped []Skipped) error {
+	lines := []string{"None of the selected agents can run on this machine:"}
+	for _, s := range skipped {
+		lines = append(lines, fmt.Sprintf("  %s: %s", s.ID, s.Reason))
+	}
+	return &AgentSelectionError{msg: strings.Join(lines, "\n")}
 }
 
 // PickJudge returns the requested judge agent, else the first selected agent.

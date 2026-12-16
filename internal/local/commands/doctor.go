@@ -26,7 +26,6 @@ const (
 const (
 	doctorTestPrompt  = "Reply with the word OK and nothing else."
 	doctorTestTimeout = 120
-	anthropicKeyFix   = "Create a key at https://platform.claude.com/settings/keys and set ANTHROPIC_API_KEY"
 )
 
 // ImageChecker is a runner that can tell whether an image is on this machine.
@@ -193,10 +192,10 @@ func agentCheck(h types.Harness, detected map[types.Harness]agents.Detected, exp
 		return c, run.SelectedAgent{}
 	}
 	creds := found.Credentials
-	if h == types.ClaudeCode && slices.Contains(creds.Logins, "claude-subscription") {
+	if h == types.ClaudeCode && slices.Contains(creds.Logins, agents.ClaudeSubscriptionLogin) {
 		c.Status = statusNotAllowed
 		c.Message = "Found your Claude subscription login. Anthropic doesn't allow other tools to run Claude Code on it, so runs need an API key"
-		c.Fix = anthropicKeyFix
+		c.Fix = agents.ClaudeKeyHelp
 		return c, run.SelectedAgent{}
 	}
 	if err := run.AssertLoginFresh(h, found.Driver.Label, creds, run.DefaultTimeout, run.NowMs()); err != nil {
@@ -217,7 +216,7 @@ func agentCheck(h types.Harness, detected map[types.Harness]agents.Detected, exp
 
 func signInFor(h types.Harness) string {
 	if h == types.ClaudeCode {
-		return anthropicKeyFix
+		return agents.ClaudeKeyHelp
 	}
 	if d := agents.Drivers[h]; d != nil {
 		return d.SignIn

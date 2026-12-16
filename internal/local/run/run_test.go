@@ -184,7 +184,7 @@ func TestSelectAgents(t *testing.T) {
 	}
 	_, err = SelectAgents(nil, nil, nil)
 	var selErr *AgentSelectionError
-	if !errors.As(err, &selErr) || !strings.Contains(err.Error(), "CLAUDE_CODE_OAUTH_TOKEN") {
+	if !errors.As(err, &selErr) || !strings.Contains(err.Error(), "ANTHROPIC_API_KEY") {
 		t.Errorf("err = %v", err)
 	}
 	if _, err := SelectAgents([]string{"nope"}, nil, detected); !errors.As(err, &selErr) || !selErr.Unknown || !strings.Contains(err.Error(), "Unknown agent") {
@@ -636,5 +636,32 @@ func TestProgressSaysHowManyRunAtOnce(t *testing.T) {
 		if out.String() != tc.want {
 			t.Errorf("%q", out.String())
 		}
+	}
+}
+
+func TestAClaudeSubscriptionNeverRuns(t *testing.T) {
+	sub := &types.AgentCredentials{Source: "macOS Keychain (Claude Code-credentials)", Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "t"}, Logins: []string{agents.ClaudeSubscriptionLogin}}
+	claude := agents.Detected{Harness: types.ClaudeCode, Driver: agents.Drivers[types.ClaudeCode], Credentials: sub}
+	codex := agents.Detected{Harness: types.Codex, Driver: agents.Drivers[types.Codex], Credentials: &types.AgentCredentials{Logins: []string{"chatgpt"}}}
+
+	both, err := SelectAgents(nil, nil, []agents.Detected{claude, codex})
+	if err != nil || len(both.Agents) != 1 || both.Agents[0].Driver.Harness != types.Codex || len(both.Skipped) != 1 || !strings.Contains(both.Skipped[0].Reason, "ANTHROPIC_API_KEY") {
+		t.Errorf("default selection = %+v, %v", both, err)
+	}
+	if _, err := SelectAgents(nil, nil, []agents.Detected{claude}); err == nil || !strings.Contains(err.Error(), "Claude subscription") {
+		t.Errorf("subscription only: %v", err)
+	}
+	if _, err := SelectAgents([]string{"claude-code"}, nil, []agents.Detected{claude}); err == nil || !strings.Contains(err.Error(), "ANTHROPIC_API_KEY") {
+		t.Errorf("named: %v", err)
+	}
+
+	r := &testutil.FakeRunner{}
+	in := baseInput(r)
+	in.Driver, in.Credentials = agents.Drivers[types.ClaudeCode], sub
+	if _, err := RunAgentInBox(context.Background(), in); err == nil || !strings.Contains(err.Error(), "ANTHROPIC_API_KEY") {
+		t.Errorf("box: %v", err)
+	}
+	if len(r.Boxes) != 0 {
+		t.Error("started a container on a Claude subscription")
 	}
 }

@@ -147,3 +147,31 @@ func TestDoctorTestRun(t *testing.T) {
 		t.Errorf("%+v", r)
 	}
 }
+
+func TestCheckRefusesAClaudeSubscription(t *testing.T) {
+	h := newHarness(t)
+	h.write(t, "lightsage.yaml", minimalConfig)
+	sub := &types.AgentCredentials{Source: "macOS Keychain (Claude Code-credentials)", Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "t"}, Logins: []string{agents.ClaudeSubscriptionLogin}}
+	h.deps.Detect = func(context.Context) []agents.Detected {
+		return []agents.Detected{{Harness: types.ClaudeCode, Driver: agents.Drivers[types.ClaudeCode], Credentials: sub}}
+	}
+	r := h.run("check")
+	if r.code != ExitSetup || !strings.Contains(r.err, "Claude subscription") || !strings.Contains(r.err, "ANTHROPIC_API_KEY") {
+		t.Errorf("%+v", r)
+	}
+	if len(h.runner.Created()) != 0 {
+		t.Error("check started a container on a Claude subscription")
+	}
+}
+
+func TestAgentsSaysOnceWhyAClaudeSubscriptionCantRun(t *testing.T) {
+	h := newHarness(t)
+	sub := &types.AgentCredentials{Source: "macOS Keychain (Claude Code-credentials)", Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "t"}, Logins: []string{agents.ClaudeSubscriptionLogin}}
+	h.deps.Detect = func(context.Context) []agents.Detected {
+		return []agents.Detected{{Harness: types.ClaudeCode, Driver: agents.Drivers[types.ClaudeCode], Credentials: sub}}
+	}
+	r := h.run("agents")
+	if !strings.Contains(r.out, "Claude Code (claude-code): found a login it can't use") || strings.Count(r.out, "Anthropic doesn't allow other tools") != 1 {
+		t.Errorf("%s", r.out)
+	}
+}

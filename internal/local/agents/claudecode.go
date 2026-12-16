@@ -2,10 +2,12 @@ package agents
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -17,7 +19,14 @@ import (
 const (
 	ClaudeKeychainService = "Claude Code-credentials"
 	ClaudeMCPPath         = LightsageBoxDir + "/claude-mcp.json"
+	ClaudeKeyHelp         = "Create a key at https://platform.claude.com/settings/keys and set ANTHROPIC_API_KEY"
+	// ClaudeSubscriptionLogin marks a Claude.ai login (Keychain, .credentials.json or a setup-token).
+	ClaudeSubscriptionLogin = "claude-subscription"
 )
+
+// ClaudeSubscriptionNotAllowed is why a Claude subscription login can't run. Anthropic's terms
+// (https://code.claude.com/docs/en/legal-and-compliance) don't let other tools run Claude Code on one.
+const ClaudeSubscriptionNotAllowed = "Anthropic doesn't allow other tools to run Claude Code on a Claude subscription, so Lightsage runs it only on an API key. " + ClaudeKeyHelp
 
 // KeychainReader reads a macOS Keychain generic password; it returns "" when there is none.
 type KeychainReader func(ctx context.Context, service string) string
@@ -49,7 +58,7 @@ func claudeOAuth(j map[string]any) (string, *int64) {
 }
 
 func claudeTokenCredentials(source, token string, expires *int64) *types.AgentCredentials {
-	return &types.AgentCredentials{Source: source, Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": token}, ExpiresAt: expires, Logins: []string{"claude-subscription"}}
+	return &types.AgentCredentials{Source: source, Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": token}, ExpiresAt: expires, Logins: []string{ClaudeSubscriptionLogin}}
 }
 
 func ClaudeMCPJSON(servers []types.MCPServer) string {
@@ -89,13 +98,14 @@ func NewClaudeCode(keychain KeychainReader) *Driver {
 		DefaultModel: DefaultModel[types.ClaudeCode],
 		SkillsDir:    docker.BoxHome + "/.claude/skills",
 		Adapter:      func([]string) types.Adapter { return adapters.ClaudeCode },
-		SignIn:       "Run `claude` and sign in with your Claude subscription, or `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN",
+		SignIn:       ClaudeKeyHelp + " (Anthropic doesn't allow other tools to run Claude Code on a Claude subscription)",
+		// Subscription logins are still found, so `lightsage agents` and `doctor` can say why they can't run.
 		FindCredentials: func(ctx context.Context, host types.HostEnv) (*types.AgentCredentials, error) {
-			if token := envValue(host, "CLAUDE_CODE_OAUTH_TOKEN"); token != "" {
-				return claudeTokenCredentials("CLAUDE_CODE_OAUTH_TOKEN", token, nil), nil
-			}
 			if key := envValue(host, "ANTHROPIC_API_KEY"); key != "" {
 				return &types.AgentCredentials{Source: "ANTHROPIC_API_KEY", Env: map[string]string{"ANTHROPIC_API_KEY": key}, Logins: []string{"anthropic-key"}}, nil
+			}
+			if token := envValue(host, "CLAUDE_CODE_OAUTH_TOKEN"); token != "" {
+				return claudeTokenCredentials("CLAUDE_CODE_OAUTH_TOKEN", token, nil), nil
 			}
 			configDir := envValue(host, "CLAUDE_CONFIG_DIR")
 			if configDir == "" {
@@ -145,7 +155,10 @@ func NewClaudeCode(keychain KeychainReader) *Driver {
 			}
 			return []types.BoxFile{{Path: ClaudeMCPPath, Data: []byte(ClaudeMCPJSON(servers)), Secret: true}}
 		},
-		Supports: func(model string, _ *types.AgentCredentials) error {
+		Supports: func(model string, creds *types.AgentCredentials) error {
+			if creds != nil && slices.Contains(creds.Logins, ClaudeSubscriptionLogin) {
+				return errors.New(ClaudeSubscriptionNotAllowed)
+			}
 			if ModelVendor(model) != "anthropic" {
 				return fmt.Errorf("Claude Code runs Claude models only, not %s", model)
 			}

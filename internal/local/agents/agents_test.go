@@ -113,8 +113,8 @@ func TestDetect(t *testing.T) {
 func TestClaudeCodeCredentials(t *testing.T) {
 	home := newHome(t)
 	both, _ := noKeychain.FindCredentials(ctx, host(home, map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "oat", "ANTHROPIC_API_KEY": "key"}, ""))
-	if both.Source != "CLAUDE_CODE_OAUTH_TOKEN" || both.Env["CLAUDE_CODE_OAUTH_TOKEN"] != "oat" {
-		t.Fatal(both)
+	if both.Source != "ANTHROPIC_API_KEY" || both.Env["CLAUDE_CODE_OAUTH_TOKEN"] != "" {
+		t.Fatal("the API key should win over a subscription token:", both)
 	}
 	key, _ := noKeychain.FindCredentials(ctx, host(home, map[string]string{"ANTHROPIC_API_KEY": "key"}, ""))
 	if key.Source != "ANTHROPIC_API_KEY" || key.Env["ANTHROPIC_API_KEY"] != "key" {
@@ -513,5 +513,32 @@ func TestDefaultModelFollowsTheLogin(t *testing.T) {
 		if got := c.driver.DefaultFor(c.creds); got != c.want {
 			t.Errorf("%s with %v: %s, want %s", c.driver.Harness, c.creds, got, c.want)
 		}
+	}
+}
+
+func TestClaudeCodeRunsOnlyOnAnAPIKey(t *testing.T) {
+	home := newHome(t)
+	for name, env := range map[string]map[string]string{
+		"setup-token":   {"CLAUDE_CODE_OAUTH_TOKEN": "oat"},
+		"keychain file": nil,
+	} {
+		if env == nil {
+			writeHome(t, home, ".claude/.credentials.json", `{"claudeAiOauth":{"accessToken":"fake-at"}}`)
+		}
+		creds, _ := noKeychain.FindCredentials(ctx, host(home, env, ""))
+		if creds == nil || !slices.Contains(creds.Logins, ClaudeSubscriptionLogin) {
+			t.Fatalf("%s: subscription login not found: %+v", name, creds)
+		}
+		err := noKeychain.Supports("claude-sonnet-5-5", creds)
+		if err == nil || !strings.Contains(err.Error(), "ANTHROPIC_API_KEY") || !strings.Contains(err.Error(), "subscription") {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+	key, _ := noKeychain.FindCredentials(ctx, host(home, map[string]string{"ANTHROPIC_API_KEY": "key"}, ""))
+	if err := noKeychain.Supports("claude-sonnet-5-5", key); err != nil {
+		t.Errorf("api key: %v", err)
+	}
+	if !strings.Contains(noKeychain.SignIn, "ANTHROPIC_API_KEY") || strings.Contains(noKeychain.SignIn, "setup-token") {
+		t.Errorf("sign in = %s", noKeychain.SignIn)
 	}
 }

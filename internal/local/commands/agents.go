@@ -27,6 +27,8 @@ type agentRow struct {
 	Logins   []string      `json:"logins"`
 	Models   []modelRow    `json:"models"`
 	SignIn   string        `json:"signIn,omitempty"`
+	// Blocked is why none of the agent's models can run on the login found, e.g. a Claude subscription.
+	Blocked string `json:"blocked,omitempty"`
 }
 
 func agentRows(detected []agents.Detected) []agentRow {
@@ -70,9 +72,25 @@ func agentRows(detected []agents.Detected) []agentRow {
 			}
 			row.Models = append(row.Models, mr)
 		}
+		if signedIn {
+			row.Blocked = sharedReason(row.Models)
+		}
 		rows = append(rows, row)
 	}
 	return rows
+}
+
+// sharedReason is the one reason every model can't run, or "" when any can or the reasons differ.
+func sharedReason(models []modelRow) string {
+	if len(models) == 0 || models[0].Runnable {
+		return ""
+	}
+	for _, m := range models[1:] {
+		if m.Runnable || m.Reason != models[0].Reason {
+			return ""
+		}
+	}
+	return models[0].Reason
 }
 
 func renderAgents(rows []agentRow) string {
@@ -85,6 +103,12 @@ func renderAgents(rows []agentRow) string {
 				state += " (" + r.Source + ")"
 			}
 			state += ", default " + string(r.Default)
+			if r.Blocked != "" {
+				state = "found a login it can't use"
+				if r.Source != "" {
+					state += " (" + r.Source + ")"
+				}
+			}
 		}
 		lines = append(lines, fmt.Sprintf("%s (%s): %s", r.Label, r.Harness, state))
 		for _, m := range r.Models {
@@ -96,13 +120,16 @@ func renderAgents(rows []agentRow) string {
 			if m.Default {
 				line += " (default)"
 			}
-			if !m.Runnable && r.SignedIn && m.Reason != "" {
+			if !m.Runnable && r.SignedIn && m.Reason != "" && r.Blocked == "" {
 				line += ": " + m.Reason
 			}
 			lines = append(lines, line)
 		}
 		if !r.SignedIn && r.SignIn != "" {
 			lines = append(lines, "  To sign in: "+r.SignIn)
+		}
+		if r.Blocked != "" {
+			lines = append(lines, "  "+r.Blocked)
 		}
 		lines = append(lines, "")
 	}
