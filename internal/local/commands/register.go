@@ -39,7 +39,7 @@ func Register(root *cobra.Command, d *Deps) {
 	installSkill.Flags().Bool("from-github", false, "install every skill from github.com/lightsagehq/lightsage-skills")
 	installSkill.Flags().Bool("dry-run", false, "show what would be copied")
 
-	for _, c := range []*cobra.Command{newCheckCmd(d), validate, newDraftCmd(d), newEvalCmd(d), compare, judge, instructions, installSkill, newUploadCmd(d)} {
+	for _, c := range []*cobra.Command{newDoctorCmd(d), newCheckCmd(d), validate, newDraftCmd(d), newEvalCmd(d), compare, judge, instructions, installSkill, newUploadCmd(d)} {
 		c.GroupID = localGroup
 		c.SilenceUsage, c.SilenceErrors = true, true
 		c.SetFlagErrorFunc(flagError)

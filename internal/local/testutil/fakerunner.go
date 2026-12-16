@@ -103,9 +103,11 @@ func (b *FakeBox) Close() error {
 
 type FakeRunner struct {
 	Unavailable string
-	Handler     Handler
-	mu          sync.Mutex
-	Boxes       []*FakeBox
+	// MissingImage makes HasImage report the image as absent.
+	MissingImage bool
+	Handler      Handler
+	mu           sync.Mutex
+	Boxes        []*FakeBox
 }
 
 func (r *FakeRunner) Name() string { return "fake" }
@@ -116,6 +118,8 @@ func (r *FakeRunner) Available(context.Context) error {
 	}
 	return nil
 }
+
+func (r *FakeRunner) HasImage(context.Context, string) (bool, error) { return !r.MissingImage, nil }
 
 func (r *FakeRunner) Create(_ context.Context, spec types.BoxSpec) (types.Box, error) {
 	r.mu.Lock()

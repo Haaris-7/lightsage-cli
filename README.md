@@ -51,6 +51,7 @@ You need Docker running and a login or API key for at least one coding agent.
 ```sh
 brew install lightsagehq/tools/lightsage
 lightsage agents          # which agents you're signed in to
+lightsage doctor          # Docker, the runtime image and each agent's login, with the fix for each
 lightsage check yourproduct.com
 ```
 

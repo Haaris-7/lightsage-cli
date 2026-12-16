@@ -78,6 +78,26 @@ func TestRuntimeImage(t *testing.T) {
 	}
 }
 
+func TestHasImage(t *testing.T) {
+	r, calls := newRunner(func([]string) reply { return reply{stdout: "sha256:abc\n"} })
+	if has, err := r.HasImage(context.Background(), "img:1"); !has || err != nil {
+		t.Fatal(has, err)
+	}
+	if got := strings.Join((*calls)[0].args, " "); got != "image inspect --format {{.Id}} img:1" {
+		t.Fatal(got)
+	}
+	r, _ = newRunner(func([]string) reply {
+		return reply{code: 1, stderr: "Error response from daemon: No such image: img:1"}
+	})
+	if has, err := r.HasImage(context.Background(), "img:1"); has || err != nil {
+		t.Fatal(has, err)
+	}
+	r, _ = newRunner(func([]string) reply { return reply{code: 1, stderr: "permission denied"} })
+	if _, err := r.HasImage(context.Background(), "img:1"); err == nil || !strings.Contains(err.Error(), "permission denied") {
+		t.Fatal(err)
+	}
+}
+
 func TestAvailable(t *testing.T) {
 	r, _ := newRunner(func([]string) reply { return reply{stdout: "29.0.0\n"} })
 	if err := r.Available(context.Background()); err != nil {
