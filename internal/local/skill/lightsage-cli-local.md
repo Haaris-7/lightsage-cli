@@ -12,9 +12,10 @@ Everything is in `lightsage.yaml`. Results stay in `.lightsage/` (the last 10 ru
 ### Workflow
 
 1. **See which agents can run:** `lightsage agents -o json` lists each agent, its models and whether
-   the user is signed in. A Claude subscription works only with Claude Code; a ChatGPT login works
-   with Codex, OpenCode and Pi; Claude models in OpenCode or Pi need `ANTHROPIC_API_KEY` or
-   `OPENROUTER_API_KEY`.
+   the user is signed in. Claude Code runs only on `ANTHROPIC_API_KEY`, never on a Claude
+   subscription; a ChatGPT login works with Codex, OpenCode and Pi; Claude models in OpenCode or Pi
+   need `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY`. `lightsage doctor -o json` also checks Docker
+   and the runtime image, and gives the fix for each check that fails.
 2. **No `lightsage.yaml` yet:** run `lightsage draft <domain>` with what the product has
    (`--cli <command>`, `--openapi <path or URL>`, `--mcp <command or URL>`, `--skill <dir>`,
    `--docs <path or URL>`). Follow `.lightsage/draft/brief.md`: it lists what was read from the
@@ -36,6 +37,7 @@ Everything is in `lightsage.yaml`. Results stay in `.lightsage/` (the last 10 ru
 | Command | Use |
 | --- | --- |
 | `lightsage agents` | List the coding agents and models on this machine and whether each is signed in |
+| `lightsage doctor [--agents <ids>] [--test-run]` | Check that Docker, the runtime image and the agents' logins are ready, with a fix for each problem (`--test-run` also sends each agent a one-line prompt) |
 | `lightsage draft [domain]` | Read the product and write the brief for `lightsage.yaml` (`--print` to print it, `--template` for a starter file, `--agent <id>` to have an agent write it) |
 | `lightsage validate` | Check `lightsage.yaml` |
 | `lightsage check [domain]` | Run prompts and evals and print the scorecard (`--full` for everything) |

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lightsagehq/cli/internal/local/adapters"
 	"github.com/lightsagehq/cli/internal/local/agents"
 	"github.com/lightsagehq/cli/internal/local/testutil"
 	"github.com/lightsagehq/cli/internal/local/types"
@@ -85,14 +86,6 @@ func TestDoctorRefusesAClaudeSubscription(t *testing.T) {
 	if r.code != ExitSetup || c.Status != statusNotAllowed || !strings.Contains(c.Fix, "ANTHROPIC_API_KEY") {
 		t.Errorf("%+v", r)
 	}
-
-	key := &types.AgentCredentials{Source: "ANTHROPIC_API_KEY", Env: map[string]string{"ANTHROPIC_API_KEY": "k"}, Logins: []string{"anthropic-key"}}
-	h.deps.Detect = func(context.Context) []agents.Detected {
-		return []agents.Detected{{Harness: types.ClaudeCode, Driver: agents.Drivers[types.ClaudeCode], Credentials: key}}
-	}
-	if r = h.run("doctor", "--agents", "claude-code", "-o", "json"); r.code != 0 {
-		t.Errorf("api key: %+v", r)
-	}
 }
 
 func TestDoctorNamedAgentsMustAllBeReady(t *testing.T) {
@@ -121,46 +114,70 @@ func TestDoctorNamedAgentsMustAllBeReady(t *testing.T) {
 }
 
 func TestDoctorTestRun(t *testing.T) {
+	answer := `{"type":"item.completed","item":{"id":"1","type":"agent_message","text":"OK"}}` + "\n" + `{"type":"turn.completed"}`
+	for _, tt := range []struct {
+		name, stream, status, message, fix string
+	}{
+		{"answers", answer, statusOK, "answered in Docker", ""},
+		{"answers after a retry", `{"type":"error","message":"Reconnecting... 1/5"}` + "\n" + answer, statusOK, "answered in Docker", ""},
+		{"answers something else", strings.Replace(answer, `"OK"`, `"Invalid token"`, 1), statusFailed, "instead of OK", ""},
+		{"out of quota", `{"type":"turn.failed","error":{"message":"You've hit your usage limit."}}`, statusFailed, "hit your usage limit", "no quota left"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			h := newHarness(t)
+			driver := testutil.ReplayDriver(func(string) string { return tt.stream + "\n" })
+			driver.Harness, driver.Adapter = types.Codex, func([]string) types.Adapter { return adapters.Codex }
+			h.deps.Detect = func(context.Context) []agents.Detected { return []agents.Detected{testutil.Detected(driver)} }
+			r := h.run("doctor", "--test-run", "-o", "json")
+			c := check(doctorJSON(t, r), "test_run", types.Codex)
+			if (r.code == 0) != (tt.status == statusOK) || c.Status != tt.status || !strings.Contains(c.Message, tt.message) || !strings.Contains(c.Fix, tt.fix) {
+				t.Errorf("code %d, %+v", r.code, c)
+			}
+		})
+	}
+
 	h := newHarness(t)
-	h.answer = "OK"
+	h.runner.MissingImage = true
 	r := h.run("doctor", "--test-run", "-o", "json")
-	rep := doctorJSON(t, r)
-	if r.code != 0 || check(rep, "test_run", types.ClaudeCode).Status != statusOK || len(h.runner.Created()) != 1 {
-		t.Errorf("%+v", r)
-	}
-
-	h = newHarness(t)
-	quota := testutil.ReplayDriver(func(string) string {
-		return `{"type":"result","subtype":"success","is_error":true,"result":"Credit balance is too low"}` + "\n"
-	})
-	h.deps.Detect = func(context.Context) []agents.Detected { return []agents.Detected{testutil.Detected(quota)} }
-	rep = doctorJSON(t, h.run("doctor", "--test-run", "-o", "json"))
-	if c := check(rep, "test_run", types.ClaudeCode); c.Status != statusFailed || !strings.Contains(c.Message, "Credit balance is too low") || !strings.Contains(c.Fix, "no quota left") {
-		t.Errorf("quota: %+v", c)
-	}
-
-	h = newHarness(t)
-	h.answer = "I can't help with that."
-	r = h.run("doctor", "--test-run", "-o", "json")
-	rep = doctorJSON(t, r)
-	if c := check(rep, "test_run", types.ClaudeCode); r.code != ExitSetup || c.Status != statusFailed || !strings.Contains(c.Message, "instead of OK") {
-		t.Errorf("%+v", r)
+	if c := check(doctorJSON(t, r), "test_run", types.ClaudeCode); c.Status != statusSkipped || len(h.runner.Created()) != 0 {
+		t.Errorf("no image: %+v", c)
 	}
 }
 
-func TestCheckRefusesAClaudeSubscription(t *testing.T) {
-	h := newHarness(t)
-	h.write(t, "lightsage.yaml", minimalConfig)
-	sub := &types.AgentCredentials{Source: "macOS Keychain (Claude Code-credentials)", Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "t"}, Logins: []string{agents.ClaudeSubscriptionLogin}}
-	h.deps.Detect = func(context.Context) []agents.Detected {
-		return []agents.Detected{{Harness: types.ClaudeCode, Driver: agents.Drivers[types.ClaudeCode], Credentials: sub}}
-	}
-	r := h.run("check")
-	if r.code != ExitSetup || !strings.Contains(r.err, "Claude subscription") || !strings.Contains(r.err, "ANTHROPIC_API_KEY") {
-		t.Errorf("%+v", r)
-	}
-	if len(h.runner.Created()) != 0 {
-		t.Error("check started a container on a Claude subscription")
+// doctor has to agree with what `lightsage check` would do with the same logins and lightsage.yaml.
+func TestDoctorAgreesWithCheck(t *testing.T) {
+	old := int64(1)
+	expired := &types.AgentCredentials{ExpiresAt: &old, Logins: []string{"chatgpt"}}
+	key := &types.AgentCredentials{Logins: []string{"anthropic-key"}}
+	piBoth := &types.AgentCredentials{ExpiresAt: &old, Logins: []string{"anthropic-key", "chatgpt"}, ForModel: func(string) *types.AgentCredentials { return key }}
+	for _, tt := range []struct {
+		name, config string
+		args         []string
+		creds        map[types.Harness]*types.AgentCredentials
+		code         int
+	}{
+		{"another login expired", "", nil, map[types.Harness]*types.AgentCredentials{types.ClaudeCode: key, types.Codex: expired}, ExitSetup},
+		{"expired login not in lightsage.yaml", minimalConfig, nil, map[types.Harness]*types.AgentCredentials{types.ClaudeCode: key, types.Codex: expired}, 0},
+		{"lightsage.yaml's agent isn't signed in", minimalConfig, nil, map[types.Harness]*types.AgentCredentials{types.OpenCode: key}, ExitSetup},
+		{"expired login the model doesn't use", "", []string{"--agents", "pi"}, map[types.Harness]*types.AgentCredentials{types.Pi: piBoth}, 0},
+		{"model the agent can't run", "", []string{"--agents", "claude-code:gpt-6-1-terra"}, map[types.Harness]*types.AgentCredentials{types.ClaudeCode: key}, ExitSetup},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			h := newHarness(t)
+			if tt.config != "" {
+				h.write(t, "lightsage.yaml", tt.config)
+			}
+			h.deps.Detect = func(context.Context) []agents.Detected {
+				out := []agents.Detected{}
+				for harness, creds := range tt.creds {
+					out = append(out, agents.Detected{Harness: harness, Driver: agents.Drivers[harness], Credentials: creds})
+				}
+				return out
+			}
+			if r := h.run(append([]string{"doctor"}, tt.args...)...); r.code != tt.code {
+				t.Errorf("code = %d\n%s%s", r.code, r.out, r.err)
+			}
+		})
 	}
 }
 

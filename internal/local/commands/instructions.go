@@ -47,12 +47,14 @@ var GuidanceTopics = []GuidanceTopic{
 	{
 		ID: "check", Title: "Run everything",
 		Steps: []string{
+			"Run lightsage doctor first on a new machine, or after a setup error (exit 3), and give the user the fix for each check that fails.",
 			"Run lightsage check once lightsage.yaml is valid and the user has reviewed it: a quick check of a few prompts and evals on one agent. With no lightsage.yaml, the first signed-in agent drafts one first.",
 			"Run lightsage check --full for every prompt and eval on every agent, with lightsage.yaml's samples.",
 			"Report the three counts (Agent Discovery, Agent Preference, Agent Experience) and the top findings, citing the run ids.",
 			"In CI: --yes, -o json for the scorecard alone on stdout, and --fail-on (or failOn in lightsage.yaml). Exit codes: 0 passed, 1 a threshold failed, 2 usage or config error, 3 setup error.",
 		},
 		Commands: []GuidanceCommand{
+			{"lightsage doctor", "Check that Docker, the runtime image and agent logins are ready", "lightsage doctor -o json"},
 			{"lightsage check", "Run prompts and evals and print the scorecard", "lightsage check --full --yes -o json --fail-on experience>0"},
 		},
 	},
