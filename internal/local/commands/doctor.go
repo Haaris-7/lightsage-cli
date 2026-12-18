@@ -54,7 +54,7 @@ func newDoctorCmd(d *Deps) *cobra.Command {
 		Use:   "doctor",
 		Short: "Check that Docker, the runtime image and your agent logins are ready to run",
 		Long: "Check that this machine can run coding agents: Docker is running, the runtime image is here, and each agent is signed in with a login Lightsage may use.\n\n" +
-			"Claude Code runs only on ANTHROPIC_API_KEY: Anthropic doesn't let other tools use your Claude login.\n" +
+			"Claude Code runs only on ANTHROPIC_API_KEY: Lightsage doesn't pass your Claude login into its container.\n" +
 			"--test-run also sends each ready agent a one-line prompt, which uses a little of your plan or key.\n\n" +
 			"Without --agents, it checks the agents lightsage.yaml lists, or every agent when it lists none.\n\n" +
 			"Exit codes: 0 ready, 2 usage or config error, 3 something to set up, 130 interrupted.",
@@ -226,7 +226,7 @@ func agentCheck(ref types.AgentRef, detected map[types.Harness]agents.Detected, 
 	creds := found.Credentials
 	if h == types.ClaudeCode && slices.Contains(creds.Logins, agents.ClaudeSubscriptionLogin) {
 		c.Status = statusNotAllowed
-		c.Message = "Found your Claude subscription login. Anthropic doesn't let other tools use it, so runs need an API key"
+		c.Message = "Found your Claude subscription login. Lightsage doesn't pass it into its container, so runs need an API key"
 		c.Fix = agents.ClaudeKeyHelp
 		return c, run.SelectedAgent{}
 	}

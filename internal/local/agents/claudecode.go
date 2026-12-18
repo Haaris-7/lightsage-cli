@@ -25,8 +25,9 @@ const (
 )
 
 // ClaudeSubscriptionNotAllowed is why a Claude subscription login can't run. Anthropic's terms
-// (https://code.claude.com/docs/en/legal-and-compliance) don't let other tools use that login.
-const ClaudeSubscriptionNotAllowed = "Anthropic doesn't let other tools use your Claude login, so Lightsage runs Claude Code only on an API key. " + ClaudeKeyHelp
+// (https://code.claude.com/docs/en/legal-and-compliance) don't let tools collect or forward
+// Claude.ai credentials, which running it in our container would need.
+const ClaudeSubscriptionNotAllowed = "Lightsage doesn't pass your Claude login into its container, so it runs Claude Code only on an API key. " + ClaudeKeyHelp
 
 // KeychainReader reads a macOS Keychain generic password; it returns "" when there is none.
 type KeychainReader func(ctx context.Context, service string) string
@@ -98,7 +99,7 @@ func NewClaudeCode(keychain KeychainReader) *Driver {
 		DefaultModel: DefaultModel[types.ClaudeCode],
 		SkillsDir:    docker.BoxHome + "/.claude/skills",
 		Adapter:      func([]string) types.Adapter { return adapters.ClaudeCode },
-		SignIn:       ClaudeKeyHelp + " (Anthropic doesn't let other tools use your Claude login)",
+		SignIn:       ClaudeKeyHelp + " (Lightsage doesn't pass your Claude login into its container)",
 		// Subscription logins are still found, so `lightsage agents` and `doctor` can say why they can't run.
 		FindCredentials: func(ctx context.Context, host types.HostEnv) (*types.AgentCredentials, error) {
 			if key := envValue(host, "ANTHROPIC_API_KEY"); key != "" {
