@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lightsagehq/cli/internal/config"
+	"github.com/lightsagehq/lightsage-cli/internal/config"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )

@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	generatedcli "github.com/lightsagehq/cli/internal/cli"
-	"github.com/lightsagehq/cli/internal/config"
-	"github.com/lightsagehq/cli/internal/output"
+	generatedcli "github.com/lightsagehq/lightsage-cli/internal/cli"
+	"github.com/lightsagehq/lightsage-cli/internal/config"
+	"github.com/lightsagehq/lightsage-cli/internal/output"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 )

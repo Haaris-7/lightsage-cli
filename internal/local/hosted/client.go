@@ -10,7 +10,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/lightsagehq/cli/internal/local/redact"
+	"github.com/lightsagehq/lightsage-cli/internal/local/redact"
 )
 
 const DefaultAPIURL = "https://api.lightsage.com"

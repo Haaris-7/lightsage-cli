@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lightsagehq/cli/internal/local/ids"
-	"github.com/lightsagehq/cli/internal/local/report"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/ids"
+	"github.com/lightsagehq/lightsage-cli/internal/local/report"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 func emptyCapture() types.Capture {

@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lightsagehq/cli/internal/local/capture"
-	"github.com/lightsagehq/cli/internal/local/checks"
-	"github.com/lightsagehq/cli/internal/local/testutil"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/capture"
+	"github.com/lightsagehq/lightsage-cli/internal/local/checks"
+	"github.com/lightsagehq/lightsage-cli/internal/local/testutil"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 type extra struct {

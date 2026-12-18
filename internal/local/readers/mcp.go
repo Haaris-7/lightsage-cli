@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lightsagehq/cli/internal/local/proc"
-	"github.com/lightsagehq/cli/internal/local/redact"
+	"github.com/lightsagehq/lightsage-cli/internal/local/proc"
+	"github.com/lightsagehq/lightsage-cli/internal/local/redact"
 )
 
 const (

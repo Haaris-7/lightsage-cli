@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 var Harnesses = []types.Harness{types.ClaudeCode, types.Codex, types.OpenCode, types.Pi}

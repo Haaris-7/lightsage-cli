@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lightsagehq/cli/internal/local/adapters"
-	"github.com/lightsagehq/cli/internal/local/agents"
-	"github.com/lightsagehq/cli/internal/local/testutil"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/adapters"
+	"github.com/lightsagehq/lightsage-cli/internal/local/agents"
+	"github.com/lightsagehq/lightsage-cli/internal/local/testutil"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 func doctorJSON(t *testing.T, r result) doctorReport {

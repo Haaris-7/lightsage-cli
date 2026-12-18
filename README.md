@@ -215,7 +215,17 @@ Every response carries the IETF RateLimit header fields (draft-ietf-httpapi-rate
 <!-- Start Table of Contents [toc] -->
 ## Table of Contents
 <!-- $toc-max-depth=2 -->
-* [lightsage](#lightsage)
+* [Lightsage CLI](#lightsage-cli)
+  * [What it measures](#what-it-measures)
+  * [Quickstart](#quickstart)
+  * [Test one part of your product](#test-one-part-of-your-product)
+  * [Agents and logins](#agents-and-logins)
+  * [Use it in CI](#use-it-in-ci)
+  * [Use it from your coding agent](#use-it-from-your-coding-agent)
+  * [Hosted Lightsage](#hosted-lightsage)
+  * [Contributing](#contributing)
+  * [License](#license)
+* [API reference](#api-reference)
   * [Rate limits](#rate-limits)
   * [CLI Installation](#cli-installation)
   * [Shell Completion](#shell-completion)
@@ -259,12 +269,12 @@ brew install lightsagehq/tools/lightsage
 Alternatively, install directly via Go:
 
 ```bash
-go install github.com/lightsagehq/cli/cmd/lightsage@latest
+go install github.com/lightsagehq/lightsage-cli/cmd/lightsage@latest
 ```
 
 ### Manual Download
 
-Download pre-built binaries for your platform from the [releases page](https://github.com/lightsagehq/cli/releases).
+Download pre-built binaries for your platform from the [releases page](https://github.com/lightsagehq/lightsage-cli/releases).
 <!-- End CLI Installation [installation] -->
 
 <!-- Start Shell Completion [completion] -->

@@ -9,9 +9,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lightsagehq/cli/internal/local/adapters"
-	"github.com/lightsagehq/cli/internal/local/agents"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/adapters"
+	"github.com/lightsagehq/lightsage-cli/internal/local/agents"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 const ReplayPath = "/home/node/.lightsage/replay.jsonl"

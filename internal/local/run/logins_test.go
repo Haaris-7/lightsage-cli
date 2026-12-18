@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lightsagehq/cli/internal/local/agents"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/agents"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 const loginNow = int64(1_000_000_000_000)

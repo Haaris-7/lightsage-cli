@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lightsagehq/cli/internal/local/ids"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/ids"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 const (

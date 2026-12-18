@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/lightsagehq/cli/internal/local/proc"
+	"github.com/lightsagehq/lightsage-cli/internal/local/proc"
 )
 
 var safeEnvKeys = []string{"PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "SHELL", "SystemRoot", "PATHEXT", "NVM_DIR", "NPM_CONFIG_PREFIX"}

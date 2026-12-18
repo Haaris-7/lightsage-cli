@@ -3,7 +3,7 @@ package testutil
 import (
 	"strings"
 
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 func Transcript(events []types.Event) types.Transcript {

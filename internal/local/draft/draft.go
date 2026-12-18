@@ -5,9 +5,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/lightsagehq/cli/internal/local/config"
-	"github.com/lightsagehq/cli/internal/local/readers"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/config"
+	"github.com/lightsagehq/lightsage-cli/internal/local/readers"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 // Confirm is asked before running the config's commands (CLI `--help`, stdio MCP servers) on this

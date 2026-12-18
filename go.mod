@@ -1,4 +1,4 @@
-module github.com/lightsagehq/cli
+module github.com/lightsagehq/lightsage-cli
 
 go 1.25.10
 
