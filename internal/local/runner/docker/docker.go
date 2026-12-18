@@ -162,7 +162,6 @@ func (r *Runner) Available(ctx context.Context) error {
 	return errors.New("Docker is installed but not running. Start Docker Desktop and try again.")
 }
 
-// HasImage reports whether image is in the local Docker image store.
 func (r *Runner) HasImage(ctx context.Context, image string) (bool, error) {
 	res, err := r.Exec(ctx, []string{"image", "inspect", "--format", "{{.Id}}", image}, ExecOptions{Timeout: 15 * time.Second})
 	if err != nil {

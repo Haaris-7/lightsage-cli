@@ -102,8 +102,7 @@ func (b *FakeBox) Close() error {
 }
 
 type FakeRunner struct {
-	Unavailable string
-	// MissingImage makes HasImage report the image as absent.
+	Unavailable  string
 	MissingImage bool
 	Handler      Handler
 	mu           sync.Mutex

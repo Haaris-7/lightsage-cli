@@ -76,7 +76,7 @@ func TestDoctorDockerAndImage(t *testing.T) {
 
 func TestDoctorRefusesAClaudeSubscription(t *testing.T) {
 	h := newHarness(t)
-	sub := &types.AgentCredentials{Source: "macOS Keychain (Claude Code-credentials)", Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "t"}, Logins: []string{"claude-subscription"}}
+	sub := &types.AgentCredentials{Source: "macOS Keychain (Claude Code-credentials)", Logins: []string{"claude-subscription"}}
 	h.deps.Detect = func(context.Context) []agents.Detected {
 		return []agents.Detected{{Harness: types.ClaudeCode, Driver: agents.Drivers[types.ClaudeCode], Credentials: sub}}
 	}
@@ -183,7 +183,7 @@ func TestDoctorAgreesWithCheck(t *testing.T) {
 
 func TestAgentsSaysOnceWhyAClaudeSubscriptionCantRun(t *testing.T) {
 	h := newHarness(t)
-	sub := &types.AgentCredentials{Source: "macOS Keychain (Claude Code-credentials)", Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "t"}, Logins: []string{agents.ClaudeSubscriptionLogin}}
+	sub := &types.AgentCredentials{Source: "macOS Keychain (Claude Code-credentials)", Logins: []string{agents.ClaudeSubscriptionLogin}}
 	h.deps.Detect = func(context.Context) []agents.Detected {
 		return []agents.Detected{{Harness: types.ClaudeCode, Driver: agents.Drivers[types.ClaudeCode], Credentials: sub}}
 	}

@@ -27,7 +27,7 @@ type agentRow struct {
 	Logins   []string      `json:"logins"`
 	Models   []modelRow    `json:"models"`
 	SignIn   string        `json:"signIn,omitempty"`
-	// Blocked is why none of the agent's models can run on the login found, e.g. a Claude subscription.
+	// Why no model can run on the login found, e.g. a Claude subscription.
 	Blocked string `json:"blocked,omitempty"`
 }
 

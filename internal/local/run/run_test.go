@@ -640,7 +640,7 @@ func TestProgressSaysHowManyRunAtOnce(t *testing.T) {
 }
 
 func TestAClaudeSubscriptionNeverRuns(t *testing.T) {
-	sub := &types.AgentCredentials{Source: "macOS Keychain (Claude Code-credentials)", Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "t"}, Logins: []string{agents.ClaudeSubscriptionLogin}}
+	sub := &types.AgentCredentials{Source: "macOS Keychain (Claude Code-credentials)", Logins: []string{agents.ClaudeSubscriptionLogin}}
 	claude := agents.Detected{Harness: types.ClaudeCode, Driver: agents.Drivers[types.ClaudeCode], Credentials: sub}
 	codex := agents.Detected{Harness: types.Codex, Driver: agents.Drivers[types.Codex], Credentials: &types.AgentCredentials{Logins: []string{"chatgpt"}}}
 

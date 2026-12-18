@@ -43,7 +43,7 @@ func writeHome(t *testing.T, home, file, data string) {
 	}
 }
 
-var noKeychain = NewClaudeCode(func(context.Context, string) string { return "" })
+var noKeychain = NewClaudeCode(func(context.Context, string) bool { return false })
 
 var servers = []types.MCPServer{
 	{Name: "stripe", Transport: "stdio", Command: "npx", Args: []string{"-y", "@stripe/mcp"}, Env: map[string]string{"STRIPE_SECRET_KEY": "sk_test_x"}},
@@ -122,23 +122,23 @@ func TestClaudeCodeCredentials(t *testing.T) {
 	}
 	writeHome(t, home, ".claude/.credentials.json", `{"claudeAiOauth":{"accessToken":"fake-at","refreshToken":"fake-rt","expiresAt":1700000000000}}`)
 	creds, _ := noKeychain.FindCredentials(ctx, host(home, nil, ""))
-	if creds.Source != "~/.claude/.credentials.json" || !reflect.DeepEqual(creds.Env, map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "fake-at"}) || len(creds.Files) != 0 || *creds.ExpiresAt != 1700000000000 {
-		t.Fatal(creds)
+	if creds.Source != "~/.claude/.credentials.json" || len(creds.Env) != 0 || len(creds.Files) != 0 || creds.ExpiresAt != nil {
+		t.Fatal("the login file should be noted, not read:", creds)
 	}
 }
 
 func TestClaudeCodeKeychain(t *testing.T) {
 	home := newHome(t)
 	calls := []string{}
-	driver := NewClaudeCode(func(_ context.Context, service string) string {
+	driver := NewClaudeCode(func(_ context.Context, service string) bool {
 		calls = append(calls, service)
-		return `{"claudeAiOauth":{"accessToken":"fake-at","refreshToken":"fake-rt"}}`
+		return true
 	})
 	if c, _ := driver.FindCredentials(ctx, host(home, nil, "linux")); c != nil || len(calls) != 0 {
 		t.Fatal("keychain read off macOS")
 	}
 	creds, _ := driver.FindCredentials(ctx, host(home, nil, "darwin"))
-	if !slices.Equal(calls, []string{"Claude Code-credentials"}) || !reflect.DeepEqual(creds.Env, map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "fake-at"}) || creds.Source != "macOS Keychain (Claude Code-credentials)" {
+	if !slices.Equal(calls, []string{"Claude Code-credentials"}) || len(creds.Env) != 0 || creds.Source != "macOS Keychain (Claude Code-credentials)" {
 		t.Fatal(creds)
 	}
 	if c, _ := driver.FindCredentials(ctx, host(home, map[string]string{"LIGHTSAGE_NO_KEYCHAIN": "1"}, "darwin")); c != nil {
@@ -526,7 +526,7 @@ func TestClaudeCodeRunsOnlyOnAnAPIKey(t *testing.T) {
 			writeHome(t, home, ".claude/.credentials.json", `{"claudeAiOauth":{"accessToken":"fake-at"}}`)
 		}
 		creds, _ := noKeychain.FindCredentials(ctx, host(home, env, ""))
-		if creds == nil || !slices.Contains(creds.Logins, ClaudeSubscriptionLogin) {
+		if creds == nil || !slices.Contains(creds.Logins, ClaudeSubscriptionLogin) || len(creds.Env) != 0 {
 			t.Fatalf("%s: subscription login not found: %+v", name, creds)
 		}
 		err := noKeychain.Supports("claude-sonnet-5-5", creds)

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -17,48 +17,26 @@ import (
 )
 
 const (
-	ClaudeKeychainService = "Claude Code-credentials"
-	ClaudeMCPPath         = LightsageBoxDir + "/claude-mcp.json"
-	ClaudeKeyHelp         = "Create a key at https://platform.claude.com/settings/keys and set ANTHROPIC_API_KEY"
-	// ClaudeSubscriptionLogin marks a Claude.ai login (Keychain, .credentials.json or a setup-token).
+	ClaudeKeychainService   = "Claude Code-credentials"
+	ClaudeMCPPath           = LightsageBoxDir + "/claude-mcp.json"
+	ClaudeKeyHelp           = "Create a key at https://platform.claude.com/settings/keys and set ANTHROPIC_API_KEY"
 	ClaudeSubscriptionLogin = "claude-subscription"
 )
 
-// ClaudeSubscriptionNotAllowed is why a Claude subscription login can't run. Anthropic's terms
-// (https://code.claude.com/docs/en/legal-and-compliance) don't let other tools use that login.
-const ClaudeSubscriptionNotAllowed = "Anthropic doesn't let other tools use your Claude login, so Lightsage runs Claude Code only on an API key. " + ClaudeKeyHelp
+// See https://code.claude.com/docs/en/legal-and-compliance.
+const ClaudeSubscriptionNotAllowed = "Anthropic doesn't let other tools collect or pass on your Claude login, so Lightsage runs Claude Code only on an API key. " + ClaudeKeyHelp
 
-// KeychainReader reads a macOS Keychain generic password; it returns "" when there is none.
-type KeychainReader func(ctx context.Context, service string) string
+// KeychainLookup reports whether the macOS Keychain has an item for service, without reading its secret.
+type KeychainLookup func(ctx context.Context, service string) bool
 
-func ReadKeychain(ctx context.Context, service string) string {
+func HasKeychainItem(ctx context.Context, service string) bool {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "security", "find-generic-password", "-s", service, "-w").Output()
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(out))
+	return exec.CommandContext(ctx, "security", "find-generic-password", "-s", service).Run() == nil
 }
 
-func claudeOAuth(j map[string]any) (string, *int64) {
-	oauth, ok := j["claudeAiOauth"].(map[string]any)
-	if !ok {
-		return "", nil
-	}
-	token, _ := oauth["accessToken"].(string)
-	if token == "" {
-		return "", nil
-	}
-	if exp, ok := oauth["expiresAt"].(float64); ok && !math.IsInf(exp, 0) {
-		ms := int64(exp)
-		return token, &ms
-	}
-	return token, nil
-}
-
-func claudeTokenCredentials(source, token string, expires *int64) *types.AgentCredentials {
-	return &types.AgentCredentials{Source: source, Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": token}, ExpiresAt: expires, Logins: []string{ClaudeSubscriptionLogin}}
+func claudeSubscription(source string) *types.AgentCredentials {
+	return &types.AgentCredentials{Source: source, Logins: []string{ClaudeSubscriptionLogin}}
 }
 
 func ClaudeMCPJSON(servers []types.MCPServer) string {
@@ -87,10 +65,9 @@ func nonNilMap(v map[string]string) map[string]string {
 	return v
 }
 
-// NewClaudeCode builds the Claude Code driver; keychain defaults to the macOS `security` tool.
-func NewClaudeCode(keychain KeychainReader) *Driver {
+func NewClaudeCode(keychain KeychainLookup) *Driver {
 	if keychain == nil {
-		keychain = ReadKeychain
+		keychain = HasKeychainItem
 	}
 	return &Driver{
 		Harness:      types.ClaudeCode,
@@ -98,27 +75,25 @@ func NewClaudeCode(keychain KeychainReader) *Driver {
 		DefaultModel: DefaultModel[types.ClaudeCode],
 		SkillsDir:    docker.BoxHome + "/.claude/skills",
 		Adapter:      func([]string) types.Adapter { return adapters.ClaudeCode },
-		SignIn:       ClaudeKeyHelp + " (Anthropic doesn't let other tools use your Claude login)",
-		// Subscription logins are still found, so `lightsage agents` and `doctor` can say why they can't run.
+		SignIn:       ClaudeKeyHelp + " (Anthropic doesn't let other tools collect or pass on your Claude login)",
 		FindCredentials: func(ctx context.Context, host types.HostEnv) (*types.AgentCredentials, error) {
 			if key := envValue(host, "ANTHROPIC_API_KEY"); key != "" {
 				return &types.AgentCredentials{Source: "ANTHROPIC_API_KEY", Env: map[string]string{"ANTHROPIC_API_KEY": key}, Logins: []string{"anthropic-key"}}, nil
 			}
-			if token := envValue(host, "CLAUDE_CODE_OAUTH_TOKEN"); token != "" {
-				return claudeTokenCredentials("CLAUDE_CODE_OAUTH_TOKEN", token, nil), nil
+			// A Claude login is only noted, never read, so `agents` and `doctor` can say why it can't run.
+			if envValue(host, "CLAUDE_CODE_OAUTH_TOKEN") != "" {
+				return claudeSubscription("CLAUDE_CODE_OAUTH_TOKEN"), nil
 			}
 			configDir := envValue(host, "CLAUDE_CONFIG_DIR")
 			if configDir == "" {
 				configDir = filepath.Join(host.Home, ".claude")
 			}
 			file := filepath.Join(configDir, ".credentials.json")
-			if token, exp := claudeOAuth(parseObject(readHostFile(file))); token != "" {
-				return claudeTokenCredentials(DisplayPath(host, file), token, exp), nil
+			if _, err := os.Stat(file); err == nil {
+				return claudeSubscription(DisplayPath(host, file)), nil
 			}
-			if host.Platform == "darwin" && envValue(host, "LIGHTSAGE_NO_KEYCHAIN") == "" {
-				if token, exp := claudeOAuth(parseObject(keychain(ctx, ClaudeKeychainService))); token != "" {
-					return claudeTokenCredentials(fmt.Sprintf("macOS Keychain (%s)", ClaudeKeychainService), token, exp), nil
-				}
+			if host.Platform == "darwin" && envValue(host, "LIGHTSAGE_NO_KEYCHAIN") == "" && keychain(ctx, ClaudeKeychainService) {
+				return claudeSubscription(fmt.Sprintf("macOS Keychain (%s)", ClaudeKeychainService)), nil
 			}
 			return nil, nil
 		},

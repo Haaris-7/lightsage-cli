@@ -16,7 +16,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Check statuses. Anything but ok and skipped fails the check.
+// Anything but ok and skipped fails the check.
 const (
 	statusOK         = "ok"
 	statusMissing    = "missing"
@@ -31,7 +31,6 @@ const (
 	doctorTestTimeout = 120
 )
 
-// ImageChecker is a runner that can tell whether an image is on this machine.
 type ImageChecker interface {
 	HasImage(ctx context.Context, image string) (bool, error)
 }
@@ -54,7 +53,7 @@ func newDoctorCmd(d *Deps) *cobra.Command {
 		Use:   "doctor",
 		Short: "Check that Docker, the runtime image and your agent logins are ready to run",
 		Long: "Check that this machine can run coding agents: Docker is running, the runtime image is here, and each agent is signed in with a login Lightsage may use.\n\n" +
-			"Claude Code runs only on ANTHROPIC_API_KEY: Anthropic doesn't let other tools use your Claude login.\n" +
+			"Claude Code runs only on ANTHROPIC_API_KEY: Anthropic doesn't let other tools collect or pass on your Claude login.\n" +
 			"--test-run also sends each ready agent a one-line prompt, which uses a little of your plan or key.\n\n" +
 			"Without --agents, it checks the agents lightsage.yaml lists, or every agent when it lists none.\n\n" +
 			"Exit codes: 0 ready, 2 usage or config error, 3 something to set up, 130 interrupted.",
@@ -89,8 +88,7 @@ func runDoctor(cmd *cobra.Command, _ []string, d Deps) error {
 	return nil
 }
 
-// doctorAgents lists the agents to check: requested, else lightsage.yaml's, else every harness. A ref
-// without a model means the harness's default.
+// A ref without a model means the harness's default.
 func doctorAgents(requested []string, g globals) ([]types.AgentRef, error) {
 	names := requested
 	if len(names) == 0 {
@@ -133,8 +131,8 @@ func harnessNames() string {
 	return strings.Join(names, ", ")
 }
 
-// diagnose runs every check. Without explicit agents, it's ready when `lightsage check` would start: at
-// least one agent is ready and no login has expired. With them, every named agent has to be ready.
+// Without explicit agents it's ready when `lightsage check` would start: one agent ready and no login
+// expired. With them, every named agent has to be ready.
 func diagnose(ctx context.Context, d Deps, refs []types.AgentRef, explicit, testRun bool) (doctorReport, error) {
 	r := doctorReport{Checks: []doctorCheck{}}
 	runner := d.Runner()
@@ -207,7 +205,6 @@ func imageCheck(ctx context.Context, runner types.Runner, image string, dockerOK
 	return c
 }
 
-// agentCheck reports whether one agent can run here, and the agent to test-run when it can.
 func agentCheck(ref types.AgentRef, detected map[types.Harness]agents.Detected, explicit bool) (doctorCheck, run.SelectedAgent) {
 	h := ref.Harness
 	label := string(h)
@@ -226,7 +223,7 @@ func agentCheck(ref types.AgentRef, detected map[types.Harness]agents.Detected, 
 	creds := found.Credentials
 	if h == types.ClaudeCode && slices.Contains(creds.Logins, agents.ClaudeSubscriptionLogin) {
 		c.Status = statusNotAllowed
-		c.Message = "Found your Claude subscription login. Anthropic doesn't let other tools use it, so runs need an API key"
+		c.Message = "Found your Claude subscription login. Anthropic doesn't let other tools collect or pass it on, so runs need an API key"
 		c.Fix = agents.ClaudeKeyHelp
 		return c, run.SelectedAgent{}
 	}
@@ -273,8 +270,7 @@ func signInLines(refs []types.AgentRef) []string {
 	return lines
 }
 
-// testRuns sends each agent the test prompt. Ctrl-C removes the open container, saving any login the
-// agent refreshed in it, and returns run.ErrInterrupted.
+// Ctrl-C removes the open container, saving any login the agent refreshed in it.
 func testRuns(ctx context.Context, d Deps, runner types.Runner, ready []run.SelectedAgent, imageOK bool) ([]doctorCheck, error) {
 	tracker := run.NewBoxTracker(runner)
 	if d.HandleSignals {
@@ -314,7 +310,6 @@ func testRunCheck(ctx context.Context, tracker *run.BoxTracker, image string, se
 		c.Status, c.Message = statusOK, fmt.Sprintf("%s answered in Docker", sel.ID)
 		return c
 	}
-	// The agent's own error ("Quota exceeded", "invalid API key") says more than its exit code.
 	problem := agentError(out.Events)
 	if problem == "" {
 		problem = out.Error
@@ -330,7 +325,7 @@ func testRunCheck(ctx context.Context, tracker *run.BoxTracker, image string, se
 	return c
 }
 
-// agentError is the agent's last error: earlier ones can be retries, e.g. "Reconnecting... 1/5".
+// The last error: earlier ones can be retries, e.g. "Reconnecting... 1/5".
 func agentError(events []types.Event) string {
 	for _, e := range slices.Backward(events) {
 		if e.Type == "error" && e.Message != "" {
@@ -351,11 +346,11 @@ func testRunFix(h types.Harness, problem string) string {
 }
 
 func truncate(s string, n int) string {
-	s = strings.TrimSpace(s)
-	if len(s) <= n {
-		return s
+	r := []rune(strings.TrimSpace(s))
+	if len(r) <= n {
+		return string(r)
 	}
-	return s[:n] + "…"
+	return string(r[:n]) + "…"
 }
 
 var doctorMarks = map[string]string{statusOK: "✓", statusSkipped: "-"}
