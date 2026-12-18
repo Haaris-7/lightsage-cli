@@ -23,8 +23,9 @@ const (
 	ClaudeSubscriptionLogin = "claude-subscription"
 )
 
-// See https://code.claude.com/docs/en/legal-and-compliance.
-const ClaudeSubscriptionNotAllowed = "Anthropic doesn't let other tools collect or pass on your Claude login, so Lightsage runs Claude Code only on an API key. " + ClaudeKeyHelp
+// Anthropic's terms (https://code.claude.com/docs/en/legal-and-compliance) don't let tools collect or
+// forward Claude.ai credentials, which running it in our container would need.
+const ClaudeSubscriptionNotAllowed = "Lightsage doesn't pass your Claude login into its container, so it runs Claude Code only on an API key. " + ClaudeKeyHelp
 
 // KeychainLookup reports whether the macOS Keychain has an item for service, without reading its secret.
 type KeychainLookup func(ctx context.Context, service string) bool
@@ -75,7 +76,7 @@ func NewClaudeCode(keychain KeychainLookup) *Driver {
 		DefaultModel: DefaultModel[types.ClaudeCode],
 		SkillsDir:    docker.BoxHome + "/.claude/skills",
 		Adapter:      func([]string) types.Adapter { return adapters.ClaudeCode },
-		SignIn:       ClaudeKeyHelp + " (Anthropic doesn't let other tools collect or pass on your Claude login)",
+		SignIn:       ClaudeKeyHelp + " (Lightsage doesn't pass your Claude login into its container)",
 		FindCredentials: func(ctx context.Context, host types.HostEnv) (*types.AgentCredentials, error) {
 			if key := envValue(host, "ANTHROPIC_API_KEY"); key != "" {
 				return &types.AgentCredentials{Source: "ANTHROPIC_API_KEY", Env: map[string]string{"ANTHROPIC_API_KEY": key}, Logins: []string{"anthropic-key"}}, nil
