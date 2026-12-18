@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/lightsagehq/cli/internal/local/checks"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/checks"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 type RenderOptions struct {

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	generatedcli "github.com/lightsagehq/cli/internal/cli"
-	"github.com/lightsagehq/cli/internal/customcli"
+	generatedcli "github.com/lightsagehq/lightsage-cli/internal/cli"
+	"github.com/lightsagehq/lightsage-cli/internal/customcli"
 )
 
 // version and buildTime can be set at build time using Go linker flags.

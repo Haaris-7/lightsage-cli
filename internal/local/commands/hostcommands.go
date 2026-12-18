@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/lightsagehq/cli/internal/local/draft"
+	"github.com/lightsagehq/lightsage-cli/internal/local/draft"
 	"github.com/spf13/cobra"
 )
 

@@ -13,12 +13,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/lightsagehq/cli/internal/local/agents"
-	"github.com/lightsagehq/cli/internal/local/config"
-	"github.com/lightsagehq/cli/internal/local/readers"
-	"github.com/lightsagehq/cli/internal/local/runner/docker"
-	"github.com/lightsagehq/cli/internal/local/types"
-	"github.com/lightsagehq/cli/internal/output"
+	"github.com/lightsagehq/lightsage-cli/internal/local/agents"
+	"github.com/lightsagehq/lightsage-cli/internal/local/config"
+	"github.com/lightsagehq/lightsage-cli/internal/local/readers"
+	"github.com/lightsagehq/lightsage-cli/internal/local/runner/docker"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/output"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )

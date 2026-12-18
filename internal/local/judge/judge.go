@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strconv"
 
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 // Judge runs a judging prompt with the user's agent and returns its reply. The caller decides how.

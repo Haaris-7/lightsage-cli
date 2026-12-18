@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lightsagehq/cli/internal/local/store"
-	"github.com/lightsagehq/cli/internal/local/testutil"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/store"
+	"github.com/lightsagehq/lightsage-cli/internal/local/testutil"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 func TestRunSession(t *testing.T) {

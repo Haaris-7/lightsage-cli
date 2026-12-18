@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lightsagehq/cli/internal/local/config"
+	"github.com/lightsagehq/lightsage-cli/internal/local/config"
 )
 
 var testdata, _ = filepath.Abs("../testdata")

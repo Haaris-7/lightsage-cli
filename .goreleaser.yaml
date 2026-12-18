@@ -24,7 +24,7 @@ builds:
       - -s -w
       - -X main.version={{.Version}}
       - -X main.buildTime={{.Date}}
-      - -X github.com/lightsagehq/cli/internal/local/runner/docker.ImageTag={{.Version}}
+      - -X github.com/lightsagehq/lightsage-cli/internal/local/runner/docker.ImageTag={{.Version}}
 
 archives:
   - id: lightsage

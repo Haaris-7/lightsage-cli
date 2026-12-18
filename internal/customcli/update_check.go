@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	generatedcli "github.com/lightsagehq/cli/internal/cli"
-	"github.com/lightsagehq/cli/internal/output"
+	generatedcli "github.com/lightsagehq/lightsage-cli/internal/cli"
+	"github.com/lightsagehq/lightsage-cli/internal/output"
 )
 
 const (

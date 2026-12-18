@@ -5,8 +5,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/lightsagehq/cli/internal/config"
-	"github.com/lightsagehq/cli/internal/output"
+	"github.com/lightsagehq/lightsage-cli/internal/config"
+	"github.com/lightsagehq/lightsage-cli/internal/output"
 	"github.com/stretchr/testify/require"
 )
 

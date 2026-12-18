@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/lightsagehq/cli/internal/local/readers"
-	"github.com/lightsagehq/cli/internal/local/store"
+	"github.com/lightsagehq/lightsage-cli/internal/local/readers"
+	"github.com/lightsagehq/lightsage-cli/internal/local/store"
 )
 
 const UnreviewedMark = "# lightsage: unreviewed"

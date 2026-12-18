@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/lightsagehq/cli/internal/local/config"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/config"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 var (

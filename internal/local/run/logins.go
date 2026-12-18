@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lightsagehq/cli/internal/local/store"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/store"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 // LoginMargin is how long past a run's timeout a login must stay valid.
