@@ -276,3 +276,23 @@ evals:
 		t.Fatalf("%#v", got)
 	}
 }
+
+func TestPageReadURLIsPlainText(t *testing.T) {
+	yaml := `evals:
+  - id: a
+    name: A
+    prompt: p
+    kind: custom
+    criteria: [x]
+    rules:
+      - { type: page_read, url: docs.example.com/api }
+      - { type: page_read, url: "https://example.com/docs?page=2" }
+      - { type: page_read, url: "/docs\\.example\\.com|example\\.com/i" }
+      - { type: page_read, url: "docs.example.com/*" }
+      - { type: page_read, url: "/stripe/i" }
+`
+	want := []string{"evals.0.rules.2.url", "evals.0.rules.3.url", "evals.0.rules.4.url"}
+	if got := paths(errorsOf(yaml)); !slices.Equal(got, want) {
+		t.Fatal(got)
+	}
+}
