@@ -181,7 +181,7 @@ func (v *validator) eval(e types.CustomEval, at string, secrets map[string]bool)
 			}
 		}
 		if r.Type == "page_read" && regexLikeURL.MatchString(r.URL) {
-			v.error(fmt.Sprintf("%s.rules.%d.url", at, j), "%q looks like a regex, but url is matched as plain text. Use a domain or URL prefix, such as docs.example.com/api", r.URL)
+			v.error(fmt.Sprintf("%s.rules.%d.url", at, j), "Looks like a regex, but url is matched as plain text. Use a domain or URL prefix, such as docs.example.com/api")
 		}
 	}
 	secret := func(field, name string) {
