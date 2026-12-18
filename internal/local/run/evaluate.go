@@ -6,12 +6,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lightsagehq/cli/internal/local/capture"
-	"github.com/lightsagehq/cli/internal/local/checks"
-	"github.com/lightsagehq/cli/internal/local/config"
-	"github.com/lightsagehq/cli/internal/local/judge"
-	"github.com/lightsagehq/cli/internal/local/report"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/capture"
+	"github.com/lightsagehq/lightsage-cli/internal/local/checks"
+	"github.com/lightsagehq/lightsage-cli/internal/local/config"
+	"github.com/lightsagehq/lightsage-cli/internal/local/judge"
+	"github.com/lightsagehq/lightsage-cli/internal/local/report"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 const JudgeTimeout = 300

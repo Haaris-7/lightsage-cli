@@ -14,12 +14,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lightsagehq/cli/internal/local/agents"
-	"github.com/lightsagehq/cli/internal/local/config"
-	"github.com/lightsagehq/cli/internal/local/draft"
-	"github.com/lightsagehq/cli/internal/local/skill"
-	"github.com/lightsagehq/cli/internal/local/testutil"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/agents"
+	"github.com/lightsagehq/lightsage-cli/internal/local/config"
+	"github.com/lightsagehq/lightsage-cli/internal/local/draft"
+	"github.com/lightsagehq/lightsage-cli/internal/local/skill"
+	"github.com/lightsagehq/lightsage-cli/internal/local/testutil"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 	"github.com/spf13/cobra"
 )
 

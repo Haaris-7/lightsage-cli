@@ -5,11 +5,11 @@ import (
 	"errors"
 	"os"
 
-	"github.com/lightsagehq/cli/internal/config"
-	"github.com/lightsagehq/cli/internal/local/capture"
-	"github.com/lightsagehq/cli/internal/local/hosted"
-	"github.com/lightsagehq/cli/internal/local/store"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/config"
+	"github.com/lightsagehq/lightsage-cli/internal/local/capture"
+	"github.com/lightsagehq/lightsage-cli/internal/local/hosted"
+	"github.com/lightsagehq/lightsage-cli/internal/local/store"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 	"github.com/spf13/cobra"
 )
 

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lightsagehq/cli/internal/local/skill"
+	"github.com/lightsagehq/lightsage-cli/internal/local/skill"
 	"github.com/spf13/cobra"
 )
 

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 // CodexAuthFile is where Codex keeps its login: $CODEX_HOME/auth.json, else ~/.codex/auth.json.

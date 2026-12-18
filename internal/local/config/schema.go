@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/lightsagehq/cli/internal/local/agents"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/agents"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)

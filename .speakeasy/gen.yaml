@@ -81,7 +81,7 @@ cli:
     subtleColor: '#475569'
     successColor: '#4ADE80'
   jqRawOutput: false
-  packageName: github.com/lightsagehq/cli
+  packageName: github.com/lightsagehq/lightsage-cli
   removeStutter: true
   retryFlagsVisibility: visible
   retryMethodPolicy: spec

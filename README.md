@@ -266,7 +266,7 @@ brew install lightsagehq/tools/lightsage
 Alternatively, install directly via Go:
 
 ```bash
-go install github.com/lightsagehq/cli/cmd/lightsage@latest
+go install github.com/lightsagehq/lightsage-cli/cmd/lightsage@latest
 ```
 
 ### Manual Download

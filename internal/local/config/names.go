@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 // Matcher finds an entity's names in text, case-insensitively, with no letter or digit right before or after.

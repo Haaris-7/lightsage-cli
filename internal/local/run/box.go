@@ -10,11 +10,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lightsagehq/cli/internal/local/agents"
-	"github.com/lightsagehq/cli/internal/local/ids"
-	"github.com/lightsagehq/cli/internal/local/redact"
-	"github.com/lightsagehq/cli/internal/local/runner/docker"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/agents"
+	"github.com/lightsagehq/lightsage-cli/internal/local/ids"
+	"github.com/lightsagehq/lightsage-cli/internal/local/redact"
+	"github.com/lightsagehq/lightsage-cli/internal/local/runner/docker"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 var ErrInterrupted = errors.New("Interrupted")

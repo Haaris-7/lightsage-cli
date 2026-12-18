@@ -10,12 +10,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lightsagehq/cli/internal/local/ids"
-	"github.com/lightsagehq/cli/internal/local/judge"
-	"github.com/lightsagehq/cli/internal/local/redact"
-	"github.com/lightsagehq/cli/internal/local/report"
-	"github.com/lightsagehq/cli/internal/local/store"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/ids"
+	"github.com/lightsagehq/lightsage-cli/internal/local/judge"
+	"github.com/lightsagehq/lightsage-cli/internal/local/redact"
+	"github.com/lightsagehq/lightsage-cli/internal/local/report"
+	"github.com/lightsagehq/lightsage-cli/internal/local/store"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 const DefaultTimeout = 600

@@ -3,7 +3,7 @@ package adapters
 import (
 	"strings"
 
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 var pageActions = map[string]bool{"open_page": true, "openPage": true, "find_in_page": true, "findInPage": true}

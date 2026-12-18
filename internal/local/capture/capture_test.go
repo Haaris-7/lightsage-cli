@@ -8,8 +8,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lightsagehq/cli/internal/local/testutil"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/testutil"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 type E = types.Event

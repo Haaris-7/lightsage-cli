@@ -9,11 +9,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lightsagehq/cli/internal/local/agents"
-	"github.com/lightsagehq/cli/internal/local/capture"
-	"github.com/lightsagehq/cli/internal/local/config"
-	"github.com/lightsagehq/cli/internal/local/runner/docker"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/agents"
+	"github.com/lightsagehq/lightsage-cli/internal/local/capture"
+	"github.com/lightsagehq/lightsage-cli/internal/local/config"
+	"github.com/lightsagehq/lightsage-cli/internal/local/runner/docker"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 const InputsDir = "/opt/lightsage/inputs"

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 func Run(kind types.RunKind, itemID string, agent types.AgentID, sample int) string {

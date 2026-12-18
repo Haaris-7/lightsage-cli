@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lightsagehq/cli/internal/local/draft"
-	"github.com/lightsagehq/cli/internal/local/runner/docker"
-	"github.com/lightsagehq/cli/internal/local/types"
+	"github.com/lightsagehq/lightsage-cli/internal/local/draft"
+	"github.com/lightsagehq/lightsage-cli/internal/local/runner/docker"
+	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
 
 const DraftTimeout = 900
