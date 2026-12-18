@@ -14,6 +14,9 @@ import (
 
 var EnvName = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*$`)
 
+// regexLikeURL spots a page_read url written as a regex or glob: a backslash, | ^ * [ ] { }, or the `/word/i` form.
+var regexLikeURL = regexp.MustCompile(`[\\|^*\[\]{}]|^/[^/]+/[gimsuy]+$`)
+
 type ValidateOptions struct {
 	// BaseDir is the folder relative paths resolve from. Without it, local paths aren't checked.
 	BaseDir           string
@@ -176,6 +179,9 @@ func (v *validator) eval(e types.CustomEval, at string, secrets map[string]bool)
 			if _, err := regexp.Compile(r.Pattern); err != nil {
 				v.error(fmt.Sprintf("%s.rules.%d.pattern", at, j), "Invalid regular expression: %s", r.Pattern)
 			}
+		}
+		if r.Type == "page_read" && regexLikeURL.MatchString(r.URL) {
+			v.error(fmt.Sprintf("%s.rules.%d.url", at, j), "%q looks like a regex, but url is matched as plain text. Use a domain or URL prefix, such as docs.example.com/api", r.URL)
 		}
 	}
 	secret := func(field, name string) {

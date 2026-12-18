@@ -303,7 +303,8 @@
                         },
                         "url": {
                           "type": "string",
-                          "minLength": 1
+                          "minLength": 1,
+                          "description": "Plain text, not a regex: a domain or URL prefix, such as docs.example.com/api. Passes if any page the agent read contains it."
                         }
                       },
                       "required": [
@@ -538,7 +539,8 @@
                         },
                         "url": {
                           "type": "string",
-                          "minLength": 1
+                          "minLength": 1,
+                          "description": "Plain text, not a regex: a domain or URL prefix, such as docs.example.com/api. Passes if any page the agent read contains it."
                         }
                       },
                       "required": [
@@ -773,7 +775,8 @@
                         },
                         "url": {
                           "type": "string",
-                          "minLength": 1
+                          "minLength": 1,
+                          "description": "Plain text, not a regex: a domain or URL prefix, such as docs.example.com/api. Passes if any page the agent read contains it."
                         }
                       },
                       "required": [
@@ -1010,7 +1013,8 @@
                         },
                         "url": {
                           "type": "string",
-                          "minLength": 1
+                          "minLength": 1,
+                          "description": "Plain text, not a regex: a domain or URL prefix, such as docs.example.com/api. Passes if any page the agent read contains it."
                         }
                       },
                       "required": [
@@ -1256,7 +1260,8 @@
                         },
                         "url": {
                           "type": "string",
-                          "minLength": 1
+                          "minLength": 1,
+                          "description": "Plain text, not a regex: a domain or URL prefix, such as docs.example.com/api. Passes if any page the agent read contains it."
                         }
                       },
                       "required": [
@@ -1482,7 +1487,8 @@
                         },
                         "url": {
                           "type": "string",
-                          "minLength": 1
+                          "minLength": 1,
+                          "description": "Plain text, not a regex: a domain or URL prefix, such as docs.example.com/api. Passes if any page the agent read contains it."
                         }
                       },
                       "required": [
@@ -1713,7 +1719,8 @@
                         },
                         "url": {
                           "type": "string",
-                          "minLength": 1
+                          "minLength": 1,
+                          "description": "Plain text, not a regex: a domain or URL prefix, such as docs.example.com/api. Passes if any page the agent read contains it."
                         }
                       },
                       "required": [
