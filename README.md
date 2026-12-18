@@ -51,6 +51,7 @@ You need Docker running and a login or API key for at least one coding agent.
 ```sh
 brew install lightsagehq/tools/lightsage
 lightsage agents          # which agents you're signed in to
+lightsage doctor          # Docker, the runtime image and each agent's login, with the fix for each
 lightsage check yourproduct.com
 ```
 
@@ -119,12 +120,19 @@ A bare harness name, such as `--agents codex`, runs that agent's default model (
 | OpenCode | ChatGPT (`opencode auth login`, or your `codex login`) | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY` and others |
 | Pi | ChatGPT (`/login` in `pi`, or your `codex login`) | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` |
 
-A Claude subscription works only with Claude Code; for Claude models in OpenCode or Pi, set
+A Claude subscription works only with Claude Code: Anthropic lets you sign in to the unmodified Claude
+Code binary with your own subscription, but not other agents
+([Claude Code legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)). For
+Claude models in OpenCode or Pi, set
 `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY`. Without their own OpenAI login or `OPENAI_API_KEY`,
 OpenCode and Pi run OpenAI models on your Codex ChatGPT login, and save refreshed tokens back to it so
 Codex stays signed in. Most subscriptions rate-limit above about 4 parallel runs, so Lightsage warns
 when `--parallel` is higher. Runs use your own plan or API credits, so we never see or pay for them. Your credentials only go into the container
 for the run; they're never printed, logged or sent to Lightsage.
+
+OpenCode and Pi are optional. When one isn't set up, or its login has expired, `lightsage doctor`
+marks it optional and stays ready, and `lightsage check` skips it, so you never need an extra API key
+just for them.
 
 What goes into the container:
 

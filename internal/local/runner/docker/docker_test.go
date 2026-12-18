@@ -78,17 +78,37 @@ func TestRuntimeImage(t *testing.T) {
 	}
 }
 
+func TestHasImage(t *testing.T) {
+	r, calls := newRunner(func([]string) reply { return reply{stdout: "sha256:abc\n"} })
+	if has, err := r.HasImage(context.Background(), "img:1"); !has || err != nil {
+		t.Fatal(has, err)
+	}
+	if got := strings.Join((*calls)[0].args, " "); got != "image inspect --format {{.Id}} img:1" {
+		t.Fatal(got)
+	}
+	r, _ = newRunner(func([]string) reply {
+		return reply{code: 1, stderr: "Error response from daemon: No such image: img:1"}
+	})
+	if has, err := r.HasImage(context.Background(), "img:1"); has || err != nil {
+		t.Fatal(has, err)
+	}
+	r, _ = newRunner(func([]string) reply { return reply{code: 1, stderr: "permission denied"} })
+	if _, err := r.HasImage(context.Background(), "img:1"); err == nil || !strings.Contains(err.Error(), "permission denied") {
+		t.Fatal(err)
+	}
+}
+
 func TestAvailable(t *testing.T) {
 	r, _ := newRunner(func([]string) reply { return reply{stdout: "29.0.0\n"} })
 	if err := r.Available(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	r, _ = newRunner(func([]string) reply { return reply{code: 1, stderr: "Cannot connect"} })
-	if err := r.Available(context.Background()); err == nil || !strings.Contains(err.Error(), "not running") {
+	if err := r.Available(context.Background()); err == nil || !strings.Contains(err.Error(), "not running") || !errors.Is(err, ErrNotRunning) {
 		t.Fatal(err)
 	}
 	none := New(Options{Env: []string{"PATH="}, Exists: func(string) bool { return false }})
-	if err := none.Available(context.Background()); err == nil || !strings.Contains(err.Error(), "isn't installed") {
+	if err := none.Available(context.Background()); err == nil || !strings.Contains(err.Error(), "isn't installed") || !errors.Is(err, ErrNotInstalled) || errors.Is(err, ErrNotRunning) {
 		t.Fatal(err)
 	}
 }

@@ -201,6 +201,26 @@ func TestCheckSetupErrors(t *testing.T) {
 	}
 }
 
+func TestCheckSkipsAnExpiredOptionalAgent(t *testing.T) {
+	h := newHarness(t)
+	h.write(t, "lightsage.yaml", strings.Replace(minimalConfig, "agents: [claude-code:claude-sonnet-5-5]", "agents: [claude-code:claude-sonnet-5-5, opencode:gpt-6-1-terra]", 1))
+	old := int64(1)
+	expired := &types.AgentCredentials{ExpiresAt: &old, Logins: []string{"chatgpt"}}
+	detect := h.deps.Detect
+	h.deps.Detect = func(ctx context.Context) []agents.Detected {
+		return append(detect(ctx), agents.Detected{Harness: types.OpenCode, Driver: agents.Drivers[types.OpenCode], Credentials: expired})
+	}
+	r := h.run("check", "-o", "json")
+	if r.code != 0 || !strings.Contains(r.err, "Skipping opencode:gpt-6-1-terra") {
+		t.Fatalf("%+v", r)
+	}
+
+	h.write(t, "lightsage.yaml", strings.Replace(minimalConfig, "agents: [claude-code:claude-sonnet-5-5]", "agents: [opencode:gpt-6-1-terra]", 1))
+	if r := h.run("check"); r.code != ExitSetup {
+		t.Errorf("only the expired optional agent: %+v", r)
+	}
+}
+
 func TestQuickAndFullCheck(t *testing.T) {
 	h := newHarness(t)
 	h.deps.Cwd = t.TempDir()

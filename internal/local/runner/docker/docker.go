@@ -147,10 +147,24 @@ func (r *Runner) Docker() string {
 	return FindDocker(envLookup(r.env, "PATH"), r.exists)
 }
 
+// Available's errors match ErrNotInstalled or ErrNotRunning with errors.Is, so callers can give the right fix.
+var (
+	ErrNotInstalled = errors.New("docker isn't installed")
+	ErrNotRunning   = errors.New("docker isn't running")
+)
+
+type availabilityError struct {
+	kind error
+	msg  string
+}
+
+func (e *availabilityError) Error() string        { return e.msg }
+func (e *availabilityError) Is(target error) bool { return target == e.kind }
+
 func (r *Runner) Available(ctx context.Context) error {
 	bin := r.Docker()
 	if bin == "" {
-		return errors.New("Docker isn't installed. Install Docker Desktop: https://docs.docker.com/get-docker/")
+		return &availabilityError{ErrNotInstalled, "Docker isn't installed. Install Docker Desktop: https://docs.docker.com/get-docker/"}
 	}
 	res, err := r.Exec(ctx, []string{"info", "--format", "{{.ServerVersion}}"}, ExecOptions{Timeout: 15 * time.Second})
 	if err != nil {
@@ -159,7 +173,21 @@ func (r *Runner) Available(ctx context.Context) error {
 	if res.Code == 0 {
 		return nil
 	}
-	return errors.New("Docker is installed but not running. Start Docker Desktop and try again.")
+	return &availabilityError{ErrNotRunning, "Docker is installed but not running. Start Docker Desktop and try again."}
+}
+
+func (r *Runner) HasImage(ctx context.Context, image string) (bool, error) {
+	res, err := r.Exec(ctx, []string{"image", "inspect", "--format", "{{.Id}}", image}, ExecOptions{Timeout: 15 * time.Second})
+	if err != nil {
+		return false, err
+	}
+	if res.Code == 0 {
+		return true, nil
+	}
+	if strings.Contains(strings.ToLower(string(res.Stderr)), "no such image") {
+		return false, nil
+	}
+	return false, errors.New(strings.TrimSpace(string(res.Stderr)))
 }
 
 func sortedKeys[V any](m map[string]V) []string {
