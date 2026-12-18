@@ -43,7 +43,7 @@ func writeHome(t *testing.T, home, file, data string) {
 	}
 }
 
-var noKeychain = NewClaudeCode(func(context.Context, string) bool { return false })
+var noKeychain = NewClaudeCode(func(context.Context, string) string { return "" })
 
 var servers = []types.MCPServer{
 	{Name: "stripe", Transport: "stdio", Command: "npx", Args: []string{"-y", "@stripe/mcp"}, Env: map[string]string{"STRIPE_SECRET_KEY": "sk_test_x"}},
@@ -113,8 +113,8 @@ func TestDetect(t *testing.T) {
 func TestClaudeCodeCredentials(t *testing.T) {
 	home := newHome(t)
 	both, _ := noKeychain.FindCredentials(ctx, host(home, map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "oat", "ANTHROPIC_API_KEY": "key"}, ""))
-	if both.Source != "ANTHROPIC_API_KEY" || both.Env["CLAUDE_CODE_OAUTH_TOKEN"] != "" {
-		t.Fatal("the API key should win over a subscription token:", both)
+	if both.Source != "CLAUDE_CODE_OAUTH_TOKEN" || both.Env["CLAUDE_CODE_OAUTH_TOKEN"] != "oat" {
+		t.Fatal(both)
 	}
 	key, _ := noKeychain.FindCredentials(ctx, host(home, map[string]string{"ANTHROPIC_API_KEY": "key"}, ""))
 	if key.Source != "ANTHROPIC_API_KEY" || key.Env["ANTHROPIC_API_KEY"] != "key" {
@@ -122,23 +122,23 @@ func TestClaudeCodeCredentials(t *testing.T) {
 	}
 	writeHome(t, home, ".claude/.credentials.json", `{"claudeAiOauth":{"accessToken":"fake-at","refreshToken":"fake-rt","expiresAt":1700000000000}}`)
 	creds, _ := noKeychain.FindCredentials(ctx, host(home, nil, ""))
-	if creds.Source != "~/.claude/.credentials.json" || len(creds.Env) != 0 || len(creds.Files) != 0 || creds.ExpiresAt != nil {
-		t.Fatal("the login file should be noted, not read:", creds)
+	if creds.Source != "~/.claude/.credentials.json" || !reflect.DeepEqual(creds.Env, map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "fake-at"}) || len(creds.Files) != 0 || *creds.ExpiresAt != 1700000000000 {
+		t.Fatal(creds)
 	}
 }
 
 func TestClaudeCodeKeychain(t *testing.T) {
 	home := newHome(t)
 	calls := []string{}
-	driver := NewClaudeCode(func(_ context.Context, service string) bool {
+	driver := NewClaudeCode(func(_ context.Context, service string) string {
 		calls = append(calls, service)
-		return true
+		return `{"claudeAiOauth":{"accessToken":"fake-at","refreshToken":"fake-rt"}}`
 	})
 	if c, _ := driver.FindCredentials(ctx, host(home, nil, "linux")); c != nil || len(calls) != 0 {
 		t.Fatal("keychain read off macOS")
 	}
 	creds, _ := driver.FindCredentials(ctx, host(home, nil, "darwin"))
-	if !slices.Equal(calls, []string{"Claude Code-credentials"}) || len(creds.Env) != 0 || creds.Source != "macOS Keychain (Claude Code-credentials)" {
+	if !slices.Equal(calls, []string{"Claude Code-credentials"}) || !reflect.DeepEqual(creds.Env, map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "fake-at"}) || creds.Source != "macOS Keychain (Claude Code-credentials)" {
 		t.Fatal(creds)
 	}
 	if c, _ := driver.FindCredentials(ctx, host(home, map[string]string{"LIGHTSAGE_NO_KEYCHAIN": "1"}, "darwin")); c != nil {
@@ -513,32 +513,5 @@ func TestDefaultModelFollowsTheLogin(t *testing.T) {
 		if got := c.driver.DefaultFor(c.creds); got != c.want {
 			t.Errorf("%s with %v: %s, want %s", c.driver.Harness, c.creds, got, c.want)
 		}
-	}
-}
-
-func TestClaudeCodeRunsOnlyOnAnAPIKey(t *testing.T) {
-	home := newHome(t)
-	for name, env := range map[string]map[string]string{
-		"setup-token":   {"CLAUDE_CODE_OAUTH_TOKEN": "oat"},
-		"keychain file": nil,
-	} {
-		if env == nil {
-			writeHome(t, home, ".claude/.credentials.json", `{"claudeAiOauth":{"accessToken":"fake-at"}}`)
-		}
-		creds, _ := noKeychain.FindCredentials(ctx, host(home, env, ""))
-		if creds == nil || !slices.Contains(creds.Logins, ClaudeSubscriptionLogin) || len(creds.Env) != 0 {
-			t.Fatalf("%s: subscription login not found: %+v", name, creds)
-		}
-		err := noKeychain.Supports("claude-sonnet-5-5", creds)
-		if err == nil || !strings.Contains(err.Error(), "ANTHROPIC_API_KEY") || !strings.Contains(err.Error(), "Claude login") {
-			t.Errorf("%s: err = %v", name, err)
-		}
-	}
-	key, _ := noKeychain.FindCredentials(ctx, host(home, map[string]string{"ANTHROPIC_API_KEY": "key"}, ""))
-	if err := noKeychain.Supports("claude-sonnet-5-5", key); err != nil {
-		t.Errorf("api key: %v", err)
-	}
-	if !strings.Contains(noKeychain.SignIn, "ANTHROPIC_API_KEY") || strings.Contains(noKeychain.SignIn, "setup-token") {
-		t.Errorf("sign in = %s", noKeychain.SignIn)
 	}
 }

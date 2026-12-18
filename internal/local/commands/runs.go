@@ -92,10 +92,34 @@ func ready(ctx context.Context, cmd *cobra.Command, requested []string, configur
 	for _, s := range sel.Skipped {
 		info(cmd, "Skipping %s: %s", s.ID, s.Reason)
 	}
-	if err := loginsFresh(sel.Agents, seconds); err != nil {
+	selected, err := skipExpiredOptional(cmd, sel.Agents, seconds)
+	if err != nil {
 		return nil, nil, nil, err
 	}
-	return runner, detected, sel.Agents, nil
+	if err := loginsFresh(selected, seconds); err != nil {
+		return nil, nil, nil, err
+	}
+	return runner, detected, selected, nil
+}
+
+// An optional agent (OpenCode, Pi) whose login won't last the run is skipped, unless no other agent
+// would run.
+func skipExpiredOptional(cmd *cobra.Command, selected []run.SelectedAgent, seconds float64) ([]run.SelectedAgent, error) {
+	kept, skipped := []run.SelectedAgent{}, []error{}
+	for _, a := range selected {
+		if agents.IsOptional(a.Driver.Harness) {
+			if err := run.AssertLoginFresh(a.Driver.Harness, a.Driver.Label, a.Credentials, seconds, run.NowMs()); err != nil {
+				skipped = append(skipped, err)
+				info(cmd, "Skipping %s: %s", a.ID, err.Error())
+				continue
+			}
+		}
+		kept = append(kept, a)
+	}
+	if len(kept) == 0 && len(skipped) > 0 {
+		return nil, setupError("%s", skipped[0].Error())
+	}
+	return kept, nil
 }
 
 func selectionError(prefix string, err error) error {

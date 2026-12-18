@@ -74,17 +74,54 @@ func TestDoctorDockerAndImage(t *testing.T) {
 	}
 }
 
-func TestDoctorRefusesAClaudeSubscription(t *testing.T) {
+func TestDoctorRunsClaudeCodeOnASubscription(t *testing.T) {
 	h := newHarness(t)
-	sub := &types.AgentCredentials{Source: "macOS Keychain (Claude Code-credentials)", Logins: []string{"claude-subscription"}}
+	sub := &types.AgentCredentials{Source: "macOS Keychain (Claude Code-credentials)", Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": "t"}, Logins: []string{"claude-subscription"}}
 	h.deps.Detect = func(context.Context) []agents.Detected {
 		return []agents.Detected{{Harness: types.ClaudeCode, Driver: agents.Drivers[types.ClaudeCode], Credentials: sub}}
 	}
 	r := h.run("doctor", "--agents", "claude-code", "-o", "json")
-	rep := doctorJSON(t, r)
-	c := check(rep, "agent", types.ClaudeCode)
-	if r.code != ExitSetup || c.Status != statusNotAllowed || !strings.Contains(c.Fix, "ANTHROPIC_API_KEY") {
+	if c := check(doctorJSON(t, r), "agent", types.ClaudeCode); r.code != 0 || c.Status != statusOK {
 		t.Errorf("%+v", r)
+	}
+}
+
+func TestDoctorOpenCodeAndPiAreOptional(t *testing.T) {
+	h := newHarness(t)
+	r := h.run("doctor", "--agents", "claude-code,opencode,pi", "-o", "json")
+	rep := doctorJSON(t, r)
+	if r.code != 0 || !rep.OK {
+		t.Fatalf("optional agents blocked doctor: %+v", r)
+	}
+	for _, a := range []types.Harness{types.OpenCode, types.Pi} {
+		if c := check(rep, "agent", a); c.Status != statusMissing || !c.Optional || c.Fix == "" {
+			t.Errorf("%s = %+v", a, c)
+		}
+	}
+	if c := check(rep, "agent", types.ClaudeCode); c.Optional {
+		t.Errorf("claude-code = %+v", c)
+	}
+	text := h.run("doctor", "--agents", "claude-code,opencode")
+	if !strings.Contains(text.out, "- opencode") || !strings.Contains(text.out, "(optional)") || !strings.Contains(text.out, "To use it: ") || !strings.Contains(text.out, "Ready to run") {
+		t.Errorf("text = %s", text.out)
+	}
+
+	// Alone, an optional agent that can't run still leaves nothing to run.
+	if r := h.run("doctor", "--agents", "opencode", "-o", "json"); r.code != ExitSetup {
+		t.Errorf("opencode alone: %+v", r)
+	}
+
+	old := int64(1)
+	expired := &types.AgentCredentials{ExpiresAt: &old, Logins: []string{"chatgpt"}}
+	key := &types.AgentCredentials{Logins: []string{"anthropic-key"}}
+	h.deps.Detect = func(context.Context) []agents.Detected {
+		return []agents.Detected{
+			{Harness: types.ClaudeCode, Driver: agents.Drivers[types.ClaudeCode], Credentials: key},
+			{Harness: types.OpenCode, Driver: agents.Drivers[types.OpenCode], Credentials: expired},
+		}
+	}
+	if r := h.run("doctor"); r.code != 0 {
+		t.Errorf("an expired OpenCode login blocked doctor: %s", r.out)
 	}
 }
 
@@ -178,17 +215,5 @@ func TestDoctorAgreesWithCheck(t *testing.T) {
 				t.Errorf("code = %d\n%s%s", r.code, r.out, r.err)
 			}
 		})
-	}
-}
-
-func TestAgentsSaysOnceWhyAClaudeSubscriptionCantRun(t *testing.T) {
-	h := newHarness(t)
-	sub := &types.AgentCredentials{Source: "macOS Keychain (Claude Code-credentials)", Logins: []string{agents.ClaudeSubscriptionLogin}}
-	h.deps.Detect = func(context.Context) []agents.Detected {
-		return []agents.Detected{{Harness: types.ClaudeCode, Driver: agents.Drivers[types.ClaudeCode], Credentials: sub}}
-	}
-	r := h.run("agents")
-	if !strings.Contains(r.out, "Claude Code (claude-code): found a login it can't use") || strings.Count(r.out, "Lightsage doesn't pass your Claude login into its container") != 1 {
-		t.Errorf("%s", r.out)
 	}
 }

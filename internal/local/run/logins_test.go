@@ -67,7 +67,7 @@ func TestLoginProblem(t *testing.T) {
 		{"plenty of time", types.Codex, "Codex", at(loginNow + 3_600_000), ""},
 		{"unknown expiry", types.Codex, "Codex", nil, ""},
 		{"too soon", types.Codex, "Codex", at(loginNow + 300_000), "Your Codex login expires in 5 minutes, before the run could finish. Open `codex` once to refresh it, then try again."},
-		{"expired", types.ClaudeCode, "Claude Code", at(loginNow - 1), "Your Claude Code login has expired. Create a key at https://platform.claude.com/settings/keys and set ANTHROPIC_API_KEY, then try again."},
+		{"expired", types.ClaudeCode, "Claude Code", at(loginNow - 1), "Your Claude Code login has expired. Open `claude` once to refresh it, or run `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN, then try again."},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -39,6 +39,12 @@ var agentIDPattern = regexp.MustCompile(`^([a-z-]+):([a-z0-9][a-z0-9./-]*)$`)
 
 func IsHarness(v string) bool { return slices.Contains(Harnesses, types.Harness(v)) }
 
+// OptionalHarnesses never block doctor or check: they often need an extra API key, so a missing or
+// expired login skips them instead.
+var OptionalHarnesses = []types.Harness{types.OpenCode, types.Pi}
+
+func IsOptional(h types.Harness) bool { return slices.Contains(OptionalHarnesses, h) }
+
 // ParseID parses `<harness>:<model>`; OpenCode and Pi also take `provider/model`.
 func ParseID(v string) (types.AgentRef, bool) {
 	m := agentIDPattern.FindStringSubmatch(v)

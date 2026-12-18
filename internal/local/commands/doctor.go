@@ -16,14 +16,13 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Anything but ok and skipped fails the check.
+// Anything but ok and skipped fails the check, unless the check is optional.
 const (
-	statusOK         = "ok"
-	statusMissing    = "missing"
-	statusExpired    = "expired"
-	statusNotAllowed = "not_allowed"
-	statusFailed     = "failed"
-	statusSkipped    = "skipped"
+	statusOK      = "ok"
+	statusMissing = "missing"
+	statusExpired = "expired"
+	statusFailed  = "failed"
+	statusSkipped = "skipped"
 )
 
 const (
@@ -41,6 +40,12 @@ type doctorCheck struct {
 	Status  string        `json:"status"`
 	Message string        `json:"message"`
 	Fix     string        `json:"fix,omitempty"`
+	// Optional checks (OpenCode and Pi) are reported but never make doctor fail.
+	Optional bool `json:"optional,omitempty"`
+}
+
+func (c doctorCheck) blocks() bool {
+	return !c.Optional && c.Status != statusOK && c.Status != statusSkipped
 }
 
 type doctorReport struct {
@@ -53,7 +58,7 @@ func newDoctorCmd(d *Deps) *cobra.Command {
 		Use:   "doctor",
 		Short: "Check that Docker, the runtime image and your agent logins are ready to run",
 		Long: "Check that this machine can run coding agents: Docker is running, the runtime image is here, and each agent is signed in with a login Lightsage may use.\n\n" +
-			"Claude Code runs only on ANTHROPIC_API_KEY: Lightsage doesn't pass your Claude login into its container.\n" +
+			"OpenCode and Pi are optional: when they can't run, doctor says why but stays ready.\n" +
 			"--test-run also sends each ready agent a one-line prompt, which uses a little of your plan or key.\n\n" +
 			"Without --agents, it checks the agents lightsage.yaml lists, or every agent when it lists none.\n\n" +
 			"Exit codes: 0 ready, 2 usage or config error, 3 something to set up, 130 interrupted.",
@@ -155,9 +160,10 @@ func diagnose(ctx context.Context, d Deps, refs []types.AgentRef, explicit, test
 	agentFailed, expired := false, false
 	for _, ref := range refs {
 		c, sel := agentCheck(ref, detected, explicit)
+		c.Optional = agents.IsOptional(ref.Harness)
 		if c.Status == statusOK {
 			ready = append(ready, sel)
-		} else if c.Status != statusSkipped {
+		} else if c.blocks() {
 			agentFailed = true
 			expired = expired || c.Status == statusExpired
 		}
@@ -174,7 +180,7 @@ func diagnose(ctx context.Context, d Deps, refs []types.AgentRef, explicit, test
 			return r, err
 		}
 		for _, c := range checks {
-			r.OK = r.OK && c.Status == statusOK
+			r.OK = r.OK && !c.blocks()
 		}
 		r.Checks = append(r.Checks, checks...)
 	}
@@ -221,12 +227,6 @@ func agentCheck(ref types.AgentRef, detected map[types.Harness]agents.Detected, 
 		return c, run.SelectedAgent{}
 	}
 	creds := found.Credentials
-	if h == types.ClaudeCode && slices.Contains(creds.Logins, agents.ClaudeSubscriptionLogin) {
-		c.Status = statusNotAllowed
-		c.Message = "Found your Claude subscription login. Lightsage doesn't pass it into its container, so runs need an API key"
-		c.Fix = agents.ClaudeKeyHelp
-		return c, run.SelectedAgent{}
-	}
 	model, use := ref.Model, "model"
 	if model == "" {
 		model, use = found.Driver.DefaultFor(creds), "default"
@@ -251,9 +251,6 @@ func agentCheck(ref types.AgentRef, detected map[types.Harness]agents.Detected, 
 }
 
 func signInFor(h types.Harness) string {
-	if h == types.ClaudeCode {
-		return agents.ClaudeKeyHelp
-	}
 	if d := agents.Drivers[h]; d != nil {
 		return d.SignIn
 	}
@@ -295,7 +292,7 @@ func testRuns(ctx context.Context, d Deps, runner types.Runner, ready []run.Sele
 var okAnswer = regexp.MustCompile(`(?i)\bok\b`)
 
 func testRunCheck(ctx context.Context, tracker *run.BoxTracker, image string, sel run.SelectedAgent) doctorCheck {
-	c := doctorCheck{Name: "test_run", Agent: sel.Driver.Harness, Status: statusFailed}
+	c := doctorCheck{Name: "test_run", Agent: sel.Driver.Harness, Status: statusFailed, Optional: agents.IsOptional(sel.Driver.Harness)}
 	out, err := run.RunAgentInBox(ctx, run.AgentRunInput{
 		Tracker: tracker, Image: image, Driver: sel.Driver, Credentials: sel.Credentials, Model: sel.Model,
 		Prompt: doctorTestPrompt, NoTools: true, Timeout: doctorTestTimeout, Labels: map[string]string{"lightsage.role": "doctor"},
@@ -359,6 +356,9 @@ func renderDoctor(r doctorReport) string {
 	lines := []string{}
 	for _, c := range r.Checks {
 		mark := doctorMarks[c.Status]
+		if mark == "" && c.Optional {
+			mark = "-"
+		}
 		if mark == "" {
 			mark = "✗"
 		}
@@ -369,9 +369,17 @@ func renderDoctor(r doctorReport) string {
 				name += " test run"
 			}
 		}
-		lines = append(lines, fmt.Sprintf("%s %-22s %s", mark, name, c.Message))
-		if c.Fix != "" && c.Status != statusOK && c.Status != statusSkipped {
+		message := c.Message
+		if c.Optional && c.Status != statusOK {
+			message += " (optional)"
+		}
+		lines = append(lines, fmt.Sprintf("%s %-22s %s", mark, name, message))
+		switch {
+		case c.Fix == "" || c.Status == statusOK:
+		case c.blocks():
 			lines = append(lines, "  Fix: "+c.Fix)
+		case c.Optional:
+			lines = append(lines, "  To use it: "+c.Fix)
 		}
 	}
 	lines = append(lines, "")

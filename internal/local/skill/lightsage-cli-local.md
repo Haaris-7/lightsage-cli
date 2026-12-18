@@ -12,10 +12,11 @@ Everything is in `lightsage.yaml`. Results stay in `.lightsage/` (the last 10 ru
 ### Workflow
 
 1. **See which agents can run:** `lightsage agents -o json` lists each agent, its models and whether
-   the user is signed in. Claude Code runs only on `ANTHROPIC_API_KEY`, never on a Claude
-   subscription; a ChatGPT login works with Codex, OpenCode and Pi; Claude models in OpenCode or Pi
-   need `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY`. `lightsage doctor -o json` also checks Docker
-   and the runtime image, and gives the fix for each check that fails.
+   the user is signed in. A Claude subscription works only with Claude Code; a ChatGPT login works
+   with Codex, OpenCode and Pi; Claude models in OpenCode or Pi need `ANTHROPIC_API_KEY` or
+   `OPENROUTER_API_KEY`. `lightsage doctor -o json` also checks Docker and the runtime image, and
+   gives the fix for each check that fails. OpenCode and Pi are optional (`"optional": true`): don't
+   ask the user to set them up unless they want them.
 2. **No `lightsage.yaml` yet:** run `lightsage draft <domain>` with what the product has
    (`--cli <command>`, `--openapi <path or URL>`, `--mcp <command or URL>`, `--skill <dir>`,
    `--docs <path or URL>`). Follow `.lightsage/draft/brief.md`: it lists what was read from the

@@ -115,26 +115,29 @@ A bare harness name, such as `--agents codex`, runs that agent's default model (
 
 | Agent | Subscription login | Or an API key |
 | --- | --- | --- |
-| Claude Code | Not used (see below) | `ANTHROPIC_API_KEY` |
+| Claude Code | Claude (your `claude` login, or `claude setup-token`) | `ANTHROPIC_API_KEY` |
 | Codex | ChatGPT (`codex login`) | `OPENAI_API_KEY` |
 | OpenCode | ChatGPT (`opencode auth login`, or your `codex login`) | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY` and others |
 | Pi | ChatGPT (`/login` in `pi`, or your `codex login`) | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY` |
 
-Anthropic's terms don't let tools collect or forward your Claude login
-([Claude Code legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)), and running
-it in our container would need that. So Lightsage doesn't pass your Claude login into its container,
-and runs Claude Code only on `ANTHROPIC_API_KEY`: create one at
-https://platform.claude.com/settings/keys. If it finds only your Claude login, it skips Claude Code
-and says why, without reading the login. For Claude models in OpenCode or Pi, set
+A Claude subscription works only with Claude Code: Anthropic lets you sign in to the unmodified Claude
+Code binary with your own subscription, but not other agents
+([Claude Code legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)). For
+Claude models in OpenCode or Pi, set
 `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY`. Without their own OpenAI login or `OPENAI_API_KEY`,
 OpenCode and Pi run OpenAI models on your Codex ChatGPT login, and save refreshed tokens back to it so
 Codex stays signed in. Most subscriptions rate-limit above about 4 parallel runs, so Lightsage warns
 when `--parallel` is higher. Runs use your own plan or API credits, so we never see or pay for them. Your credentials only go into the container
 for the run; they're never printed, logged or sent to Lightsage.
 
+OpenCode and Pi are optional. When one isn't set up, or its login has expired, `lightsage doctor`
+marks it optional and stays ready, and `lightsage check` skips it, so you never need an extra API key
+just for them.
+
 What goes into the container:
 
-- Claude Code gets only `ANTHROPIC_API_KEY`.
+- Claude Code gets only your login's access token (or `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`),
+  never the refresh token.
 - Codex gets a copy of your `~/.codex/auth.json`, refresh token included, because Codex can't run on a
   ChatGPT access token alone. OpenCode and Pi likewise get their `auth.json` logins (or your Codex
   ChatGPT login), refresh tokens included. A login the agent refreshes during the run is saved back to

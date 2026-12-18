@@ -214,11 +214,6 @@ func RunAgentInBox(ctx context.Context, in AgentRunInput) (AgentRunOutput, error
 	startedAt := ids.ISO(time.Now())
 	out := AgentRunOutput{Events: []types.Event{}, StartedAt: startedAt, Collected: map[string]*string{}}
 
-	if d.Supports != nil {
-		if err := d.Supports(in.Model, creds); err != nil {
-			return out, err
-		}
-	}
 	var login *LoginCheckout
 	if creds.Login != nil {
 		var err error

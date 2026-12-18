@@ -10,7 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lightsagehq/lightsage-cli/internal/local/agents"
 	"github.com/lightsagehq/lightsage-cli/internal/local/store"
 	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
@@ -19,7 +18,7 @@ import (
 const LoginMargin = 120 * time.Second
 
 var RefreshHelp = map[types.Harness]string{
-	types.ClaudeCode: agents.ClaudeKeyHelp,
+	types.ClaudeCode: "Open `claude` once to refresh it, or run `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN",
 	types.Codex:      "Open `codex` once to refresh it",
 	types.OpenCode:   "Open `opencode` once to refresh it",
 	types.Pi:         "Open `pi` once to refresh it",

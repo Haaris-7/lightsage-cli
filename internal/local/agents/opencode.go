@@ -204,7 +204,7 @@ func thirdPartySupports(label string) func(model string, creds *types.AgentCrede
 		switch ModelVendor(model) {
 		case "anthropic":
 			if !hasLogin(creds, "anthropic-key", "openrouter-key") {
-				return fmt.Errorf("%s needs ANTHROPIC_API_KEY or OPENROUTER_API_KEY for Claude models; Lightsage doesn't pass your Claude login into its container", label)
+				return fmt.Errorf("%s needs ANTHROPIC_API_KEY or OPENROUTER_API_KEY for Claude models; Anthropic allows a Claude subscription only in Claude Code", label)
 			}
 		case "openai":
 			if !hasLogin(creds, "chatgpt", "openai-key", "openrouter-key") {
