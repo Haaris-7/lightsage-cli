@@ -288,26 +288,46 @@ func TestPiAdapter(t *testing.T) {
 	}
 }
 
-// Codex 0.177.4 opens several pages in one open_page call: action.url names the first, results list them all.
+// Codex 0.177.4 opens several pages in one open_page call: action.url names the first, and results list
+// each opened page with a "view" ref_id. Later actions list the same pages again.
 func TestCodexMultiPageOpen(t *testing.T) {
+	result := func(ref, u string) string {
+		return `{"type":"text_result","domain":"docs.example.com","ref_id":"` + ref + `","snippet":"Total lines: 10","url":"` + u + `"}`
+	}
+	completed := func(id, action, results string) string {
+		return `{"type":"item.completed","item":{"id":"` + id + `","type":"web_search","query":"","action":` + action + `,"results":[` + results + `]}}`
+	}
 	lines := strings.Join([]string{
 		`{"type":"item.started","item":{"id":"item_1","type":"web_search","query":"","action":{"type":"other"}}}`,
-		`{"type":"item.completed","item":{"id":"item_1","type":"web_search","query":"https://docs.example.com/api/auth","action":{"type":"open_page","url":"https://docs.example.com/api/auth"},"results":[` +
-			`{"type":"text_result","domain":"docs.example.com","ref_id":"turn0view0","snippet":"Total lines: 53","url":"https://docs.example.com/api/auth"},` +
-			`{"type":"text_result","domain":"docs.example.com","ref_id":"turn0view1","snippet":"Total lines: 24","url":"https://docs.example.com/api/idempotency"},` +
-			`{"type":"text_result","domain":"docs.example.com","ref_id":"turn0view2","snippet":"Total lines: 94","url":"https://docs.example.com/api/pagination"}]}}`,
+		completed("item_1", `{"type":"open_page","url":"https://docs.example.com/auth"}`, strings.Join([]string{
+			result("turn0view0", "https://docs.example.com/auth"),
+			result("turn0view1", "https://docs.example.com/idempotency"),
+			result("turn0view2", "https://docs.example.com/pagination"),
+			result("turn0search3", "https://docs.example.com/listed-not-opened"),
+		}, ",")),
 		`{"type":"item.started","item":{"id":"item_2","type":"web_search","query":"","action":{"type":"other"}}}`,
-		`{"type":"item.completed","item":{"id":"item_2","type":"web_search","query":"","action":{"type":"find_in_page","url":"https://docs.example.com/errors","pattern":"catch"},"results":[` +
-			`{"type":"text_result","domain":"docs.example.com","ref_id":"turn1view0","snippet":"Total lines: 13","url":"https://docs.example.com/errors"},` +
-			`{"type":"text_result","domain":"docs.example.com","ref_id":"turn1view1","snippet":"Total lines: 50","url":"https://docs.example.com/api/versioning"}]}}`,
+		completed("item_2", `{"type":"open_page","url":"https://docs.example.com/auth"}`, strings.Join([]string{
+			result("turn1view0", "https://docs.example.com/auth"),
+			result("turn1view1", "https://docs.example.com/idempotency"),
+			result("turn1view2", "https://docs.example.com/pagination"),
+		}, ",")),
+		completed("item_3", `{"type":"find_in_page","url":"https://docs.example.com/errors","pattern":"catch"}`, strings.Join([]string{
+			result("turn2view0", "https://docs.example.com/errors"),
+			result("turn2view1", "https://docs.example.com/pagination"),
+			result("turn2view2", "https://docs.example.com/versioning"),
+		}, ",")),
 		`{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}`,
 	}, "\n")
 	events := Parse(Codex, lines)
 	urls := []string{}
 	for _, e := range ofType(events, "web_fetch") {
-		urls = append(urls, e.URL)
+		urls = append(urls, e.CallID+" "+e.URL)
 	}
-	want := []string{"https://docs.example.com/api/auth", "https://docs.example.com/api/idempotency", "https://docs.example.com/api/pagination", "https://docs.example.com/errors", "https://docs.example.com/api/versioning"}
+	want := []string{
+		"item_1 https://docs.example.com/auth", "item_1 https://docs.example.com/idempotency", "item_1 https://docs.example.com/pagination",
+		"item_2 https://docs.example.com/auth",
+		"item_3 https://docs.example.com/errors", "item_3 https://docs.example.com/versioning",
+	}
 	if !slices.Equal(urls, want) {
 		t.Fatal(urls)
 	}
