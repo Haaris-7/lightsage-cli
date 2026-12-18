@@ -104,11 +104,11 @@ func TestAvailable(t *testing.T) {
 		t.Fatal(err)
 	}
 	r, _ = newRunner(func([]string) reply { return reply{code: 1, stderr: "Cannot connect"} })
-	if err := r.Available(context.Background()); err == nil || !strings.Contains(err.Error(), "not running") {
+	if err := r.Available(context.Background()); err == nil || !strings.Contains(err.Error(), "not running") || !errors.Is(err, ErrNotRunning) {
 		t.Fatal(err)
 	}
 	none := New(Options{Env: []string{"PATH="}, Exists: func(string) bool { return false }})
-	if err := none.Available(context.Background()); err == nil || !strings.Contains(err.Error(), "isn't installed") {
+	if err := none.Available(context.Background()); err == nil || !strings.Contains(err.Error(), "isn't installed") || !errors.Is(err, ErrNotInstalled) || errors.Is(err, ErrNotRunning) {
 		t.Fatal(err)
 	}
 }

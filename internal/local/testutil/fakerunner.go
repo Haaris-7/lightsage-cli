@@ -102,16 +102,21 @@ func (b *FakeBox) Close() error {
 }
 
 type FakeRunner struct {
-	Unavailable  string
-	MissingImage bool
-	Handler      Handler
-	mu           sync.Mutex
-	Boxes        []*FakeBox
+	Unavailable string
+	// UnavailableErr, when set, is what Available returns, e.g. one wrapping docker.ErrNotInstalled.
+	UnavailableErr error
+	MissingImage   bool
+	Handler        Handler
+	mu             sync.Mutex
+	Boxes          []*FakeBox
 }
 
 func (r *FakeRunner) Name() string { return "fake" }
 
 func (r *FakeRunner) Available(context.Context) error {
+	if r.UnavailableErr != nil {
+		return r.UnavailableErr
+	}
 	if r.Unavailable != "" {
 		return errors.New(r.Unavailable)
 	}

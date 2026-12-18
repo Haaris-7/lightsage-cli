@@ -12,6 +12,7 @@ import (
 	"github.com/lightsagehq/lightsage-cli/internal/local/agents"
 	"github.com/lightsagehq/lightsage-cli/internal/local/capture"
 	"github.com/lightsagehq/lightsage-cli/internal/local/run"
+	"github.com/lightsagehq/lightsage-cli/internal/local/runner/docker"
 	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 	"github.com/spf13/cobra"
 )
@@ -144,7 +145,7 @@ func diagnose(ctx context.Context, d Deps, refs []types.AgentRef, explicit, test
 	dockerOK := true
 	if err := runner.Available(ctx); err != nil {
 		dockerOK = false
-		r.Checks = append(r.Checks, doctorCheck{Name: "docker", Status: statusMissing, Message: err.Error(), Fix: "Start Docker Desktop or OrbStack, or run `colima start`"})
+		r.Checks = append(r.Checks, doctorCheck{Name: "docker", Status: statusMissing, Message: err.Error(), Fix: dockerFix(err)})
 	} else {
 		r.Checks = append(r.Checks, doctorCheck{Name: "docker", Status: statusOK, Message: "Docker is running"})
 	}
@@ -185,6 +186,17 @@ func diagnose(ctx context.Context, d Deps, refs []types.AgentRef, explicit, test
 		r.Checks = append(r.Checks, checks...)
 	}
 	return r, nil
+}
+
+func dockerFix(err error) string {
+	switch {
+	case errors.Is(err, docker.ErrNotInstalled):
+		return "Install Docker Desktop (https://docs.docker.com/get-docker/) or OrbStack, or run `brew install colima docker && colima start`, then run lightsage doctor again"
+	case errors.Is(err, docker.ErrNotRunning):
+		return "Start Docker Desktop or OrbStack, or run `colima start`"
+	default:
+		return "Check that `docker info` works in a terminal, then run lightsage doctor again"
+	}
 }
 
 func imageCheck(ctx context.Context, runner types.Runner, image string, dockerOK bool) doctorCheck {

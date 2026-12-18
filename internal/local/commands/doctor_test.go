@@ -8,6 +8,7 @@ import (
 
 	"github.com/lightsagehq/lightsage-cli/internal/local/adapters"
 	"github.com/lightsagehq/lightsage-cli/internal/local/agents"
+	"github.com/lightsagehq/lightsage-cli/internal/local/runner/docker"
 	"github.com/lightsagehq/lightsage-cli/internal/local/testutil"
 	"github.com/lightsagehq/lightsage-cli/internal/local/types"
 )
@@ -55,8 +56,15 @@ func TestDoctorReady(t *testing.T) {
 
 func TestDoctorDockerAndImage(t *testing.T) {
 	h := newHarness(t)
-	h.runner.Unavailable = "Docker is installed but not running. Start Docker Desktop and try again."
+	h.runner.UnavailableErr = docker.New(docker.Options{Env: []string{"PATH="}, Exists: func(string) bool { return false }}).Available(context.Background())
 	r := h.run("doctor", "-o", "json")
+	if c := check(doctorJSON(t, r), "docker", ""); r.code != ExitSetup || !strings.Contains(c.Fix, "Install Docker Desktop") || strings.HasPrefix(c.Fix, "Start") {
+		t.Errorf("not installed: %+v", c)
+	}
+
+	h = newHarness(t)
+	h.runner.UnavailableErr = notRunning()
+	r = h.run("doctor", "-o", "json")
 	rep := doctorJSON(t, r)
 	if r.code != ExitSetup || rep.OK || check(rep, "docker", "").Status != statusMissing || check(rep, "image", "").Status != statusSkipped {
 		t.Errorf("no docker: %+v", r)
@@ -216,4 +224,12 @@ func TestDoctorAgreesWithCheck(t *testing.T) {
 			}
 		})
 	}
+}
+
+// notRunning is what the Docker runner returns when the daemon doesn't answer.
+func notRunning() error {
+	r := docker.New(docker.Options{Docker: "docker", Exec: func(context.Context, string, []string, []string, docker.ExecOptions) (docker.ExecResult, error) {
+		return docker.ExecResult{Code: 1}, nil
+	}})
+	return r.Available(context.Background())
 }
