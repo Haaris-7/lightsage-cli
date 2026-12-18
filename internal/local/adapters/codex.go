@@ -29,8 +29,10 @@ func codexToolCall(item obj) *codexCall {
 		return &codexCall{name: "mcp__" + server + "__" + tool, input: args, kind: toolKind{kind: "mcp", server: server, tool: tool, args: args}}
 	case "web_search":
 		action := recOrEmpty(item["action"])
-		if u, ok := str(action["url"]); ok && u != "" && pageActions[strOr(action["type"], "")] {
-			return &codexCall{name: "web_fetch", input: obj{"url": u, "action": action}, kind: toolKind{kind: "web_fetch", urls: []string{u}}}
+		if pageActions[strOr(action["type"], "")] {
+			if urls := codexPageURLs(item, action); len(urls) > 0 {
+				return &codexCall{name: "web_fetch", input: obj{"url": urls[0], "action": action}, kind: toolKind{kind: "web_fetch", urls: urls}}
+			}
 		}
 		merged := obj{}
 		for k, v := range action {
@@ -49,6 +51,28 @@ func codexToolCall(item obj) *codexCall {
 		return &codexCall{name: "file_change", input: obj{"changes": item["changes"]}, kind: toolKind{kind: "other"}}
 	}
 	return nil
+}
+
+// codexPageURLs lists the pages an open_page or find_in_page call read. One call can open several pages:
+// action.url names only the first, and each page appears in results as a text_result.
+func codexPageURLs(item, action obj) []string {
+	urls := []string{}
+	seen := map[string]bool{}
+	add := func(u string) {
+		if u != "" && !seen[u] {
+			seen[u] = true
+			urls = append(urls, u)
+		}
+	}
+	add(strOr(action["url"], ""))
+	if results, ok := item["results"].([]any); ok {
+		for _, r := range results {
+			if m := rec(r); m != nil && strOr(m["type"], "") == "text_result" {
+				add(strOr(m["url"], ""))
+			}
+		}
+	}
+	return urls
 }
 
 func codexOutcome(item obj) toolOutcome {

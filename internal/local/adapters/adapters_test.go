@@ -287,3 +287,31 @@ func TestPiAdapter(t *testing.T) {
 		t.Fatal(last)
 	}
 }
+
+// Codex 0.177.4 opens several pages in one open_page call: action.url names the first, results list them all.
+func TestCodexMultiPageOpen(t *testing.T) {
+	lines := strings.Join([]string{
+		`{"type":"item.started","item":{"id":"item_1","type":"web_search","query":"","action":{"type":"other"}}}`,
+		`{"type":"item.completed","item":{"id":"item_1","type":"web_search","query":"https://docs.example.com/api/auth","action":{"type":"open_page","url":"https://docs.example.com/api/auth"},"results":[` +
+			`{"type":"text_result","domain":"docs.example.com","ref_id":"turn0view0","snippet":"Total lines: 53","url":"https://docs.example.com/api/auth"},` +
+			`{"type":"text_result","domain":"docs.example.com","ref_id":"turn0view1","snippet":"Total lines: 24","url":"https://docs.example.com/api/idempotency"},` +
+			`{"type":"text_result","domain":"docs.example.com","ref_id":"turn0view2","snippet":"Total lines: 94","url":"https://docs.example.com/api/pagination"}]}}`,
+		`{"type":"item.started","item":{"id":"item_2","type":"web_search","query":"","action":{"type":"other"}}}`,
+		`{"type":"item.completed","item":{"id":"item_2","type":"web_search","query":"","action":{"type":"find_in_page","url":"https://docs.example.com/errors","pattern":"catch"},"results":[` +
+			`{"type":"text_result","domain":"docs.example.com","ref_id":"turn1view0","snippet":"Total lines: 13","url":"https://docs.example.com/errors"},` +
+			`{"type":"text_result","domain":"docs.example.com","ref_id":"turn1view1","snippet":"Total lines: 50","url":"https://docs.example.com/api/versioning"}]}}`,
+		`{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}`,
+	}, "\n")
+	events := Parse(Codex, lines)
+	urls := []string{}
+	for _, e := range ofType(events, "web_fetch") {
+		urls = append(urls, e.URL)
+	}
+	want := []string{"https://docs.example.com/api/auth", "https://docs.example.com/api/idempotency", "https://docs.example.com/api/pagination", "https://docs.example.com/errors", "https://docs.example.com/api/versioning"}
+	if !slices.Equal(urls, want) {
+		t.Fatal(urls)
+	}
+	if n := len(ofType(events, "web_search")); n != 0 {
+		t.Fatal("page opens recorded as searches:", n)
+	}
+}
