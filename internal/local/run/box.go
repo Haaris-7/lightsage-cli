@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/lightsagehq/lightsage-cli/internal/local/agents"
+	"github.com/lightsagehq/lightsage-cli/internal/local/checks"
 	"github.com/lightsagehq/lightsage-cli/internal/local/ids"
 	"github.com/lightsagehq/lightsage-cli/internal/local/redact"
 	"github.com/lightsagehq/lightsage-cli/internal/local/runner/docker"
@@ -190,7 +191,7 @@ func workspaceDiffCommand(maxBytes int) string {
 		`[ "$added" -le 1 ] || exit 1`,
 		`[ -s ` + diffFile + ` ] || { [ "$added" -eq 0 ] && ! grep -qE '` + addProblems + `' ` + addLog + `; } || exit 1`,
 		fmt.Sprintf("head -c %d %s", maxBytes, diffFile),
-		fmt.Sprintf(`if [ "$(wc -c <%s)" -gt %d ]; then printf '\n%%s\n' '%s'; fi`, diffFile, maxBytes, diffCutNote(maxBytes)),
+		fmt.Sprintf(`if [ "$(wc -c <%s)" -gt %d ]; then printf '\n%%s\n%%s\n' '%s' '%s'; git diff --cached --name-only --diff-filter=d %s 2>/dev/null; fi`, diffFile, maxBytes, diffCutNote(maxBytes), checks.CutDiffFiles, baseTag),
 		fmt.Sprintf(`if grep -qE '%[1]s' %[2]s; then printf '\n%%s\n' '%[3]s'; grep -E '%[1]s' %[2]s | head -n 5; fi`, addProblems, addLog, unreadNote),
 	}, "\n")
 }

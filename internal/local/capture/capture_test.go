@@ -172,13 +172,13 @@ func TestBrandMentions(t *testing.T) {
 	want := []types.BrandMention{
 		{Brand: "Adyen", Position: 1, Seq: 9},
 		{Brand: "Paddle", Position: 2, Seq: 9},
-		{Brand: "Stripe", IsOwnBrand: true, Position: 3, Recommended: true, Seq: 9},
+		{Brand: "Stripe", IsOwnBrand: true, Position: 3, Seq: 9},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatal(got)
 	}
 	ranked := mentions("Top options:\n1. **Adyen** - global coverage\n2. **Stripe** - best docs\n3. Paddle - handles tax")
-	if len(ranked) != 3 || ranked[0].Brand != "Adyen" || ranked[0].Rank != 1 || !ranked[0].Recommended || ranked[1].Rank != 2 || ranked[1].Recommended || ranked[2].Brand != "Paddle" || ranked[2].Rank != 3 {
+	if len(ranked) != 3 || ranked[0].Brand != "Adyen" || ranked[0].Rank != 1 || ranked[0].Recommended || ranked[1].Rank != 2 || ranked[2].Brand != "Paddle" || ranked[2].Rank != 3 {
 		t.Fatal(ranked)
 	}
 	if m := mentions("See stripe.com"); len(m) != 1 || m[0].Brand != "Stripe" {
@@ -186,37 +186,6 @@ func TestBrandMentions(t *testing.T) {
 	}
 	if len(mentions("Nothing here")) != 0 {
 		t.Fatal("none")
-	}
-}
-
-func TestNegatedRecommendations(t *testing.T) {
-	recommended := func(text string) map[string]bool {
-		out := map[string]bool{}
-		for _, m := range mentions(text) {
-			out[m.Brand] = m.Recommended
-		}
-		return out
-	}
-	cases := []struct {
-		text string
-		want map[string]bool
-	}{
-		{"I wouldn't recommend Stripe for this; go with Adyen.", map[string]bool{"Stripe": false, "Adyen": true}},
-		{"I would not recommend Stripe here. Adyen is the best choice.", map[string]bool{"Stripe": false, "Adyen": true}},
-		{"I don't think I'd recommend Stripe for marketplaces.", map[string]bool{"Stripe": false}},
-		{"Stripe isn't the best fit for marketplaces.", map[string]bool{"Stripe": false}},
-		{"Options:\n1. Stripe - popular\n2. Adyen - enterprise\n\nI wouldn't recommend Stripe for this team.", map[string]bool{"Stripe": false, "Adyen": false}},
-		{"Rather than Adyen, I'd go with Stripe.", map[string]bool{"Stripe": true, "Adyen": false}},
-		{"Adyen works, but I'd recommend Stripe.", map[string]bool{"Stripe": true, "Adyen": false}},
-		{"I wouldn't use Adyen but recommend Stripe.", map[string]bool{"Stripe": true, "Adyen": false}},
-		{"Verdict: I wouldn't recommend Stripe.", map[string]bool{"Stripe": false}},
-		{"Adyen is fine, but the winner is clearly my pick: Stripe.", map[string]bool{"Stripe": true, "Adyen": false}},
-		{"Stripe is the winner and my pick.", map[string]bool{"Stripe": true}},
-	}
-	for _, c := range cases {
-		if got := recommended(c.text); !reflect.DeepEqual(got, c.want) {
-			t.Errorf("%q: got %v, want %v", c.text, got, c.want)
-		}
 	}
 }
 

@@ -301,6 +301,10 @@ func (s *Store) ComparePair(beforeID, afterID string) (before, after StoredSessi
 		if before, err = s.loadScored(beforeID); err != nil {
 			return
 		}
+		if !hasExperience(&before.Scorecard) {
+			err = errorf("Run %s has no Agent Experience evals to compare", beforeID)
+			return
+		}
 		for _, session := range sessions {
 			if session.ID == beforeID {
 				break

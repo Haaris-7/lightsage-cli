@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -57,6 +58,19 @@ func newHarness(t *testing.T) *harness {
 	driver := testutil.ReplayDriver(func(prompt string) string {
 		if h.judge != "" && strings.HasPrefix(prompt, "Judge one run") {
 			return testutil.ClaudeStream(nil, h.judge)
+		}
+		// As the judge of a discovery or preference answer, credit Stripe, citing the answer's event.
+		seq := 0
+		for _, line := range strings.Split(prompt, "\n") {
+			if n, event, ok := strings.Cut(line, "\t"); ok && strings.Contains(event, h.answer) {
+				seq, _ = strconv.Atoi(n)
+			}
+		}
+		switch {
+		case strings.HasPrefix(prompt, "A coding agent answered a question"):
+			return testutil.ClaudeStream(nil, fmt.Sprintf(`{"mentions":[{"brand":"Stripe","recommended":true,"seqs":[%d]}]}`, seq))
+		case strings.HasPrefix(prompt, "A coding agent was asked to choose"):
+			return testutil.ClaudeStream(nil, fmt.Sprintf(`{"chose":"Stripe","reasons":["It said so."],"seqs":[%d]}`, seq))
 		}
 		return testutil.ClaudeStream(nil, h.answer)
 	})

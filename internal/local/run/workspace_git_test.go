@@ -4,9 +4,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/lightsagehq/lightsage-cli/internal/local/checks"
 )
 
 func TestWorkspaceGitCommands(t *testing.T) {
@@ -31,7 +34,10 @@ func TestWorkspaceGitCommands(t *testing.T) {
 		t.Fatal(out)
 	}
 	write("keep.txt", "after\n")
-	names := []string{"with space.txt", "naïve.txt", "tab\tname.txt", "line\nbreak.txt"}
+	names := []string{"with space.txt", "naïve.txt"}
+	if runtime.GOOS != "windows" {
+		names = append(names, "tab\tname.txt", "line\nbreak.txt")
+	}
 	for _, name := range names {
 		write(name, "new\n")
 	}
@@ -46,8 +52,14 @@ func TestWorkspaceGitCommands(t *testing.T) {
 	}
 
 	cut, err := sh(workspaceDiffCommand(100))
-	if note := "\n" + diffCutNote(100) + "\n"; err != nil || len(cut) != 100+len(note) || !strings.HasSuffix(cut, note) || !strings.HasPrefix(diff, cut[:100]) {
+	note := "\n" + diffCutNote(100) + "\n" + checks.CutDiffFiles + "\n"
+	if err != nil || !strings.HasPrefix(diff, cut[:100]) || !strings.HasPrefix(cut[100:], note) {
 		t.Fatalf("cut diff (%v) = %q", err, cut)
+	}
+	for _, name := range []string{"keep.txt", "with space.txt"} {
+		if !slices.Contains(strings.Split(cut[100+len(note):], "\n"), name) {
+			t.Fatalf("cut diff doesn't list %s: %q", name, cut)
+		}
 	}
 	if whole, _ := sh(workspaceDiffCommand(len(diff))); whole != diff {
 		t.Fatalf("diff at the limit = %q", whole)
